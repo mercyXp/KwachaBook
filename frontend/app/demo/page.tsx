@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Logo, PrototypeNote } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,13 @@ export default function DemoPage() {
   const [run, setRun] = useState<Run | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!offline.ready) return;
+    if (new URLSearchParams(window.location.search).get("offline") === "1") {
+      offline.setEnabled(true);
+    }
+  }, [offline.ready]);
 
   async function runAll() {
     setBusy(true);
