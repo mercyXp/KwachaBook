@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: kwachabook
+      POSTGRES_PASSWORD: kwachabook
+      POSTGRES_DB: kwachabook
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kwachabook"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://kwachabook:kwachabook@db:5432/kwachabook
+      JWT_SECRET: dev-only-change-me-kwachabook-prototype
+      DEMO_MODE: "true"
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      USSD_GATEWAY_TOKEN: kwachabook-demo-gateway
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api

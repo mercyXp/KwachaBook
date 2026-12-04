@@ -1,0 +1,12 @@
+{
+  "name": "KwachaBook",
+  "short_name": "KwachaBook",
+  "description": "Speak • Track • Grow. Bookkeeping for Zambia's informal traders.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#F81884",
+  "icons": [
+    { "src": "/logo.png", "sizes": "1536x1024", "type": "image/png", "purpose": "any" }
+  ]
+}

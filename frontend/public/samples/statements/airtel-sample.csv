@@ -1,0 +1,6 @@
+Date,Transaction ID,Type,Sender,Receiver,Amount (ZMW),Balance,Narrative
+2026-11-12,ATX900001,Received,0961110001,0977001001,180.00,180.00,Customer payment tomatoes
+2026-11-18,ATX900002,Received,0961110004,0977001001,240.00,420.00,Customer payment cabbage
+2026-11-25,ATX900003,Sent,0977001001,0962220099,90.00,330.00,Stock payment soweto
+2026-12-02,ATX900004,Received,0961110008,0977001001,150.00,480.00,Customer payment rape
+2026-12-03,ATX900005,Sent,0977001001,0963330010,20.00,460.00,Airtime purchase

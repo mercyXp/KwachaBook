@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --font-sans: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-mono: "IBM Plex Mono", "ui-monospace", monospace;
+}
+
+html,
+body {
+  background: #000;
+  color: #f4f4f5;
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font-sans);
+}
+
+* {
+  border-color: #2a2a2e;
+}
+
+::selection {
+  background: #f81884;
+  color: white;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

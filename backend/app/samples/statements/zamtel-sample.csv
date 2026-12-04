@@ -1,0 +1,5 @@
+Date/Time,Txn Ref,Service,Counterparty,Credit ZMW,Debit ZMW,Description
+2026-11-16 09:12,ZM77001,Receive,0967004411,260.00,0.00,Customer payment hem
+2026-11-22 16:40,ZM77002,Send,0951112233,0.00,70.00,Fabric purchase
+2026-11-29 11:05,ZM77003,Receive,0978882211,190.00,0.00,Customer payment uniform
+2026-12-04 18:20,ZM77004,Send,0960001122,0.00,10.00,Airtime purchase
