@@ -1,0 +1,34 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+import { AuthProvider } from "@/lib/auth";
+import { OfflineProvider } from "@/lib/offline/context";
+import { ServiceWorker } from "@/components/pwa";
+
+export const metadata: Metadata = {
+  title: "KwachaBook — Speak • Track • Grow",
+  description: "AI bookkeeping on any phone. A prototype that turns daily sales into tax estimates and a path to credit for Zambia's informal traders.",
+  applicationName: "KwachaBook",
+  manifest: "/manifest.json",
+  icons: { icon: "/logo.png", apple: "/logo.png" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#F81884",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <AuthProvider>
+          <OfflineProvider>
+            <ServiceWorker />
+            {children}
+          </OfflineProvider>
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}

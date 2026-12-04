@@ -1,0 +1,5 @@
+Transaction Date,Reference,Transaction Type,Money In,Money Out,Fees,Balance,Details
+2026-11-14,MTN44001,Incoming,210.00,0.00,0.00,210.00,Customer payment braids
+2026-11-19,MTN44002,Outgoing,0.00,60.00,1.00,149.00,Stock payment shampoo
+2026-11-28,MTN44003,Incoming,320.00,0.00,0.00,469.00,Customer payment retouch
+2026-12-01,MTN44004,Outgoing,0.00,15.00,0.00,454.00,Airtime purchase

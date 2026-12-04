@@ -1,0 +1,47 @@
+databases:
+  - name: kwachabook-db
+    databaseName: kwachabook
+    user: kwachabook
+    plan: free
+    region: oregon
+
+services:
+  - type: web
+    name: kwachabook-api
+    runtime: python
+    plan: starter
+    region: oregon
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    preDeployCommand: alembic upgrade head && python -m app.seed
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kwachabook-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_MODE
+        value: "true"
+      - key: PYTHON_VERSION
+        value: "3.12.3"
+      - key: USSD_GATEWAY_TOKEN
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: LLM_PROVIDER
+        value: auto
+      - key: STT_PROVIDER
+        value: auto
+      - key: SMS_PROVIDER
+        value: simulated
+      - key: MOMO_PROVIDER
+        value: simulated
+      - key: ZRA_PROVIDER
+        value: simulated
+      - key: ZRA_VSDC_PROVIDER
+        value: simulated
