@@ -5,12 +5,12 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#000000",
-        panel: "#121214",
-        line: "#2A2A2E",
-        mist: "#A1A1AA",
-        paper: "#F4F4F5",
-        magenta: "#F81884",
+        ink: "rgb(var(--kb-ink) / <alpha-value>)",
+        panel: "rgb(var(--kb-panel) / <alpha-value>)",
+        line: "rgb(var(--kb-line) / <alpha-value>)",
+        mist: "rgb(var(--kb-mist) / <alpha-value>)",
+        paper: "rgb(var(--kb-paper) / <alpha-value>)",
+        magenta: "rgb(var(--kb-magenta) / <alpha-value>)",
         success: "#16A34A",
         warning: "#D97706",
         danger: "#DC2626",

@@ -94,7 +94,7 @@ export default function VoicePage() {
         </Button>
       </div>
       {error && (
-        <div className="mt-4 max-w-2xl rounded-2xl border border-amber-700/40 bg-amber-950/30 p-4 text-sm text-amber-100">{error}</div>
+        <div className="mt-4 max-w-2xl rounded-2xl border border-line bg-panel p-4 text-sm text-status-warning">{error}</div>
       )}
       <form
         className="mt-6 max-w-2xl space-y-3"

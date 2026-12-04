@@ -78,7 +78,7 @@ export default function UssdPage() {
   return (
     <Shell>
       <div className="grid items-start gap-8 lg:grid-cols-[360px_1fr]">
-        <div className="mx-auto w-[320px] rounded-[2.2rem] border border-zinc-700 bg-zinc-950 p-4 shadow-glow" data-testid="ussd-phone">
+        <div className="ussd-device mx-auto w-[320px] rounded-[2.2rem] border border-zinc-700 bg-zinc-950 p-4 shadow-glow" data-testid="ussd-phone">
           <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-zinc-800" />
           <div className="overflow-hidden rounded-2xl border border-line bg-black">
             <div className="flex items-center gap-2 bg-magenta px-3 py-2 text-xs font-semibold text-white">
@@ -137,7 +137,7 @@ export default function UssdPage() {
           <p className="mt-4 text-xs text-mist" data-testid="ussd-meta">
             {meta}
           </p>
-          {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
+          {error && <p className="mt-2 text-sm text-status-danger">{error}</p>}
           <Button
             className="mt-4"
             variant="outline"

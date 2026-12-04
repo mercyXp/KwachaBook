@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Logo, PrototypeNote } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
@@ -61,14 +62,17 @@ export default function DemoPage() {
   const offer = steps.offer as { created?: boolean; offer?: { amount: string; term_days: number; message: string } } | undefined;
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-ink">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
         <Link href="/">
-          <Logo className="h-12 w-auto" />
+          <Logo className="h-12" />
         </Link>
-        <Link href={user ? "/dashboard" : "/login"} className="text-sm text-mist">
-          {user ? "Dashboard" : "Sign in"}
-        </Link>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <Link href={user ? "/dashboard" : "/login"} className="text-sm text-mist">
+            {user ? "Dashboard" : "Sign in"}
+          </Link>
+        </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-16">
         <p className="text-xs font-semibold tracking-[0.18em] text-magenta">GUIDED DEMO</p>
@@ -80,7 +84,7 @@ export default function DemoPage() {
           <button
             type="button"
             data-testid="offline-switch"
-            className={offline.enabled ? "rounded-full bg-magenta px-4 py-2 text-sm font-semibold" : "rounded-full border border-line px-4 py-2 text-sm"}
+            className={offline.enabled ? "rounded-full bg-magenta px-4 py-2 text-sm font-semibold text-white" : "rounded-full border border-line px-4 py-2 text-sm text-paper"}
             onClick={() => offline.setEnabled(!offline.enabled)}
           >
             {offline.enabled ? "Offline backup is on" : "Use offline backup"}
@@ -102,11 +106,11 @@ export default function DemoPage() {
           )}
         </div>
         {offline.enabled && (
-          <p className="mt-3 text-sm text-amber-200">
+          <p className="mt-3 text-sm text-status-warning">
             Offline backup. The stage clock is 5 Dec 2026 and the numbers come from a fixed seed in this browser. No server is called.
           </p>
         )}
-        {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
+        {error && <p className="mt-4 text-sm text-status-danger">{error}</p>}
         {offline.enabled && offline.snapshot.phase === "done" && (
           <div className="mt-8 space-y-4" data-testid="demo-result">
             <Card>
@@ -178,7 +182,7 @@ export default function DemoPage() {
                 <p className="text-sm">
                   Turnover {zmw(tax?.period?.turnover)} · estimated tax {zmw(tax?.period?.estimated_tax)} at {tax?.period?.rate_percent}%.
                 </p>
-                <p className="mt-2 text-xs text-amber-200">{tax?.period?.rate_label}</p>
+                <p className="mt-2 text-xs text-status-warning">{tax?.period?.rate_label}</p>
               </CardContent>
             </Card>
             <Card>

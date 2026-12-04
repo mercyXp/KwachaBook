@@ -26,7 +26,7 @@ export function HealthStrip() {
         {Object.entries(health.providers).map(([key, value]) => (
           <div key={key}>
             <dt className="text-xs uppercase tracking-wide text-mist">{key.replaceAll("_", " ")}</dt>
-            <dd className="mt-1 text-sm text-white">{value}</dd>
+            <dd className="mt-1 text-sm text-paper">{value}</dd>
           </div>
         ))}
       </dl>

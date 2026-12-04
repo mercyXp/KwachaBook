@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo, PrototypeNote } from "@/components/brand";
 import { HealthStrip } from "@/components/health";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const steps = [
   {
@@ -27,11 +28,12 @@ const steps = [
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-ink">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
-        <Logo className="h-12 w-auto" />
-        <div className="flex gap-2">
-          <Link href="/login" className="rounded-full px-4 py-2 text-sm text-mist hover:text-white">
+        <Logo className="h-12" />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link href="/login" className="rounded-full px-4 py-2 text-sm text-mist hover:text-paper">
             Sign in
           </Link>
           <Link href="/demo" className="rounded-full bg-magenta px-4 py-2 text-sm font-semibold text-white">
@@ -46,10 +48,10 @@ export default function HomePage() {
         </p>
         <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
-            <h1 className="max-w-xl text-4xl font-semibold tracking-tight text-white sm:text-6xl">
+            <h1 className="max-w-xl text-4xl font-semibold tracking-tight text-paper sm:text-6xl">
               AI bookkeeping on any phone.
             </h1>
-            <p className="mt-4 text-lg text-white">Speak • Track • Grow</p>
+            <p className="mt-4 text-lg text-paper">Speak • Track • Grow</p>
             <p className="mt-4 max-w-xl text-base leading-7 text-mist">
               KwachaBook turns a market trader’s day — tomatoes at Soweto, braids in Kamwala, a tailor’s repairs, a youth side-business —
               into a ledger, a sample tax estimate, and a record a lender can actually read.
@@ -58,13 +60,13 @@ export default function HomePage() {
               <Link href="/demo" className="rounded-full bg-magenta px-5 py-3 text-sm font-semibold text-white">
                 Launch the Soweto demo
               </Link>
-              <Link href="/login" className="rounded-full border border-line px-5 py-3 text-sm font-semibold text-white">
+              <Link href="/login" className="rounded-full border border-line px-5 py-3 text-sm font-semibold text-paper">
                 Open the USSD phone
               </Link>
             </div>
           </div>
           <div className="rounded-3xl border border-line bg-panel p-6">
-            <Logo className="mx-auto h-auto w-full max-w-md" />
+            <Logo className="mx-auto h-64 max-w-md justify-center" />
           </div>
         </div>
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useChartTheme } from "@/lib/chart-theme";
 import { Shell } from "@/components/shell";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,6 +33,7 @@ type OverviewTrader = { full_name: string; business_name: string | null; area: s
 
 export default function DashboardPage() {
   const offline = useOffline();
+  const chart = useChartTheme();
   const { token } = useAuth();
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
@@ -49,7 +51,7 @@ export default function DashboardPage() {
     <Shell role="trader">
       {offline.enabled && <OfflineBooks snapshot={offline.snapshot} />}
       {!offline.enabled && !data && !error && <p className="text-sm text-mist">Loading the books…</p>}
-      {!offline.enabled && error && <p className="text-sm text-red-300">{error}</p>}
+      {!offline.enabled && error && <p className="text-sm text-status-danger">{error}</p>}
       {!offline.enabled && data && (
         <div className="space-y-6">
           <div>
@@ -77,16 +79,16 @@ export default function DashboardPage() {
             <CardContent className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.daily.map((row) => ({ ...row, label: shortDay(row.date) }))}>
-                  <CartesianGrid stroke="#2A2A2E" vertical={false} />
-                  <XAxis dataKey="label" stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={false} />
+                  <CartesianGrid stroke={chart.grid} vertical={false} />
+                  <XAxis dataKey="label" stroke={chart.axis} fontSize={12} tickLine={false} axisLine={false} />
+                  <YAxis stroke={chart.axis} fontSize={12} tickLine={false} axisLine={false} />
                   <Tooltip
                     cursor={{ fill: "rgba(248,24,132,0.08)" }}
-                    contentStyle={{ background: "#121214", border: "1px solid #2A2A2E", borderRadius: 12 }}
+                    contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, borderRadius: 12, color: chart.tooltipText }}
                     formatter={(value: number, name: string) => [zmw(value), name === "sales" ? "Sales" : "Costs"]}
                   />
-                  <Bar dataKey="sales" fill="#F81884" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="expenses" fill="#6B6B76" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="sales" fill={chart.sales} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="expenses" fill={chart.expenses} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -109,7 +111,7 @@ export default function DashboardPage() {
                           {entry.occurred_on} · {entry.source} · {entry.entry_type}
                         </div>
                       </div>
-                      <div className={entry.entry_type === "sale" ? "tabular text-white" : "tabular text-mist"}>{zmw(entry.amount)}</div>
+                      <div className={entry.entry_type === "sale" ? "tabular text-paper" : "tabular text-mist"}>{zmw(entry.amount)}</div>
                     </li>
                   ))}
                 </ul>
@@ -183,15 +185,15 @@ export default function DashboardPage() {
                 <CardTitle>30-day cashflow projection · {data.forecast.total_display || data.forecast.total}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="mb-3 text-xs leading-5 text-amber-200">{data.forecast.label}</p>
+                <p className="mb-3 text-xs leading-5 text-status-warning">{data.forecast.label}</p>
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data.forecast.points.filter((point) => point.day % 2 === 0)}>
-                      <CartesianGrid stroke="#2A2A2E" vertical={false} />
-                      <XAxis dataKey="day" stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={false} />
-                      <YAxis stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={false} />
-                      <Tooltip contentStyle={{ background: "#121214", border: "1px solid #2A2A2E" }} />
-                      <Bar dataKey="point" fill="#F81884" radius={[4, 4, 0, 0]} />
+                      <CartesianGrid stroke={chart.grid} vertical={false} />
+                      <XAxis dataKey="day" stroke={chart.axis} fontSize={12} tickLine={false} axisLine={false} />
+                      <YAxis stroke={chart.axis} fontSize={12} tickLine={false} axisLine={false} />
+                      <Tooltip contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, color: chart.tooltipText }} />
+                      <Bar dataKey="point" fill={chart.sales} radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -224,7 +226,7 @@ export default function DashboardPage() {
 function OfflineBooks({ snapshot }: { snapshot: OfflineSnapshot }) {
   return (
     <div className="space-y-4">
-      <p className="text-sm text-amber-200">Offline backup · stage clock {snapshot.clock}. These figures are not from the server.</p>
+      <p className="text-sm text-status-warning">Offline backup · stage clock {snapshot.clock}. These figures are not from the server.</p>
       <h1 className="text-3xl font-semibold" data-testid="dash-name">
         {snapshot.business_name}
       </h1>

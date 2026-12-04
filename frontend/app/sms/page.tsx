@@ -28,8 +28,8 @@ export default function SmsPage() {
   return (
     <Shell>
       <div className="grid gap-8 lg:grid-cols-[420px_1fr]">
-        <div className="rounded-[2rem] border border-zinc-700 bg-zinc-950 p-4">
-          <div className="rounded-2xl bg-black">
+        <div className="rounded-[2rem] border border-line bg-panel p-4">
+          <div className="rounded-2xl border border-line bg-ink">
             <div className="border-b border-line px-4 py-3">
               <div className="text-xs text-magenta">Messages</div>
               <div className="font-semibold">KwachaBook</div>
@@ -39,7 +39,7 @@ export default function SmsPage() {
               {messages.map((message) => (
                 <div key={message.id} className={message.direction === "outbound" ? "max-w-[90%] self-start" : "max-w-[90%] self-end"}>
                   <div className="mb-1 text-[11px] text-magenta">{message.direction === "outbound" ? "KwachaBook" : "You"}</div>
-                  <div className={message.direction === "outbound" ? "rounded-2xl rounded-tl-sm bg-zinc-900 px-3 py-2 text-sm leading-6" : "rounded-2xl rounded-tr-sm bg-magenta px-3 py-2 text-sm leading-6 text-white"}>
+                  <div className={message.direction === "outbound" ? "rounded-2xl rounded-tl-sm border border-line bg-panel px-3 py-2 text-sm leading-6 text-paper" : "rounded-2xl rounded-tr-sm bg-magenta px-3 py-2 text-sm leading-6 text-white"}>
                     {message.body}
                   </div>
                 </div>
@@ -73,7 +73,7 @@ export default function SmsPage() {
               Send SMS
             </Button>
           </form>
-          {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
+          {error && <p className="mt-3 text-sm text-status-danger">{error}</p>}
         </div>
       </div>
     </Shell>

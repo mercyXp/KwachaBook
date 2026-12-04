@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useChartTheme } from "@/lib/chart-theme";
 import { Shell } from "@/components/shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ type Overview = {
 
 export default function AdminPage() {
   const { token } = useAuth();
+  const chart = useChartTheme();
   const [data, setData] = useState<Overview | null>(null);
   const [tab, setTab] = useState<"compliant" | "areas" | "flags" | "rate" | "audit">("compliant");
   const [percent, setPercent] = useState("4.00");
@@ -60,7 +62,7 @@ export default function AdminPage() {
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         {tabs.map(([id, label]) => (
-          <button key={id} className={tab === id ? "rounded-full bg-magenta px-4 py-2 text-sm" : "rounded-full border border-line px-4 py-2 text-sm text-mist"} onClick={() => setTab(id)}>
+          <button key={id} className={tab === id ? "rounded-full bg-magenta px-4 py-2 text-sm text-white" : "rounded-full border border-line px-4 py-2 text-sm text-mist"} onClick={() => setTab(id)}>
             {label}
           </button>
         ))}
@@ -106,11 +108,11 @@ export default function AdminPage() {
           <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.areas.map((area) => ({ ...area, turnover_number: Number(area.turnover) }))}>
-                <CartesianGrid stroke="#2A2A2E" vertical={false} />
-                <XAxis dataKey="area" stroke="#A1A1AA" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ background: "#121214", border: "1px solid #2A2A2E" }} formatter={(value: number) => zmw(value)} />
-                <Bar dataKey="turnover_number" fill="#F81884" radius={[4, 4, 0, 0]} />
+                <CartesianGrid stroke={chart.grid} vertical={false} />
+                <XAxis dataKey="area" stroke={chart.axis} fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke={chart.axis} fontSize={12} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, color: chart.tooltipText }} formatter={(value: number) => zmw(value)} />
+                <Bar dataKey="turnover_number" fill={chart.sales} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -155,8 +157,8 @@ export default function AdminPage() {
             <CardTitle>Sample turnover rate</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm leading-6 text-amber-200">{data.tax_rate.label}</p>
-            {data.tax_rate.vat_label && <p className="mt-2 text-sm leading-6 text-amber-200">{data.tax_rate.vat_label}</p>}
+            <p className="text-sm leading-6 text-status-warning">{data.tax_rate.label}</p>
+            {data.tax_rate.vat_label && <p className="mt-2 text-sm leading-6 text-status-warning">{data.tax_rate.vat_label}</p>}
             {data.tax_rate.threshold_label && <p className="mt-2 text-xs text-mist">{data.tax_rate.threshold_label}</p>}
             <form
               className="mt-4 flex gap-2"

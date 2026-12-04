@@ -54,7 +54,7 @@ export default function TaxPage() {
               <p className="mt-2 text-sm text-mist">
                 {monthName(data.preview.year, data.preview.month)} turnover {zmw(data.preview.turnover)} at {data.preview.rate_percent}%. {data.preview.note}
               </p>
-              <p className="mt-3 text-xs leading-5 text-amber-200">{data.preview.rate_label}</p>
+              <p className="mt-3 text-xs leading-5 text-status-warning">{data.preview.rate_label}</p>
               {data.preview.regime && <p className="mt-2 text-sm">Regime: {data.preview.regime === "vat" ? "VAT-registered" : "Turnover tax"}</p>}
               {data.preview.smart_invoice && (
                 <div className="mt-3 space-y-3">

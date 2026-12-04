@@ -74,7 +74,7 @@ export default function StatementsPage() {
           />
         </label>
       </div>
-      {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
+      {error && <p className="mt-4 text-sm text-status-danger">{error}</p>}
       {result && (
         <Card className="mt-6 max-w-2xl" data-testid="statement-result">
           <CardHeader>
