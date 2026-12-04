@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Logo, PrototypeNote } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
@@ -41,8 +42,11 @@ export default function LoginPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="flex flex-col justify-between bg-black p-8">
-        <Logo className="h-16 w-auto" />
+      <div className="flex flex-col justify-between bg-ink p-8">
+        <div className="flex items-start justify-between gap-4">
+          <Logo className="h-16" />
+          <ThemeToggle />
+        </div>
         <div>
           <h1 className="text-4xl font-semibold">Sign in</h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-mist">
@@ -61,7 +65,7 @@ export default function LoginPage() {
             Password
             <Input className="mt-1" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" data-testid="login-password" />
           </label>
-          {error && <p className="text-sm text-red-300">{error}</p>}
+          {error && <p className="text-sm text-status-danger">{error}</p>}
           <Button type="submit" className="w-full" disabled={busy} data-testid="login-submit">
             {busy ? "Signing in…" : "Sign in"}
           </Button>

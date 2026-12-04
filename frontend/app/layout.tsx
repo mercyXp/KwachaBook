@@ -3,6 +3,7 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { OfflineProvider } from "@/lib/offline/context";
 import { ServiceWorker } from "@/components/pwa";
+import { themeInitScript } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "KwachaBook — Speak • Track • Grow",
@@ -20,7 +21,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body>
         <AuthProvider>
           <OfflineProvider>

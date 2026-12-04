@@ -34,7 +34,7 @@ export default function LenderPage() {
     <Shell role="lender">
       <h1 className="text-3xl font-semibold">{data?.lender || "Lender desk"}</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-mist">{data?.disclaimer}</p>
-      {message && <p className="mt-3 text-sm text-red-300">{message}</p>}
+      {message && <p className="mt-3 text-sm text-status-danger">{message}</p>}
       <div className="mt-6 grid gap-4">
         {data?.traders.map((row) => (
           <Card key={row.trader.id}>

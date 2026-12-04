@@ -2,16 +2,66 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Dark is the default. The OS light preference applies until a saved choice sets data-theme. */
 :root {
+  --kb-ink: 0 0 0;
+  --kb-panel: 18 18 20;
+  --kb-line: 42 42 46;
+  --kb-mist: 161 161 170;
+  --kb-paper: 244 244 245;
+  --kb-magenta: 248 24 132;
+  --kb-success-ink: 74 222 128;
+  --kb-warning-ink: 252 211 77;
+  --kb-danger-ink: 252 165 165;
   color-scheme: dark;
-  --font-sans: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
-  --font-mono: "IBM Plex Mono", "ui-monospace", monospace;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --kb-ink: 255 255 255;
+    --kb-panel: 246 246 247;
+    --kb-line: 228 228 231;
+    --kb-mist: 63 63 70;
+    --kb-paper: 18 18 20;
+    --kb-magenta: 217 19 114;
+    --kb-success-ink: 22 101 52;
+    --kb-warning-ink: 146 64 14;
+    --kb-danger-ink: 185 28 28;
+    color-scheme: light;
+  }
+}
+
+[data-theme="dark"] {
+  --kb-ink: 0 0 0;
+  --kb-panel: 18 18 20;
+  --kb-line: 42 42 46;
+  --kb-mist: 161 161 170;
+  --kb-paper: 244 244 245;
+  --kb-magenta: 248 24 132;
+  --kb-success-ink: 74 222 128;
+  --kb-warning-ink: 252 211 77;
+  --kb-danger-ink: 252 165 165;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --kb-ink: 255 255 255;
+  --kb-panel: 246 246 247;
+  --kb-line: 228 228 231;
+  --kb-mist: 63 63 70;
+  --kb-paper: 18 18 20;
+  /* #D91372: white text and this pink on white both clear WCAG AA (about 4.9:1). */
+  --kb-magenta: 217 19 114;
+  --kb-success-ink: 22 101 52;
+  --kb-warning-ink: 146 64 14;
+  --kb-danger-ink: 185 28 28;
+  color-scheme: light;
 }
 
 html,
 body {
-  background: #000;
-  color: #f4f4f5;
+  background: rgb(var(--kb-ink));
+  color: rgb(var(--kb-paper));
 }
 
 body {
@@ -19,15 +69,100 @@ body {
   font-family: var(--font-sans);
 }
 
-* {
-  border-color: #2a2a2e;
-}
-
 ::selection {
-  background: #f81884;
+  background: rgb(var(--kb-magenta));
   color: white;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+.text-status-warning {
+  color: rgb(var(--kb-warning-ink));
+}
+
+.text-status-danger {
+  color: rgb(var(--kb-danger-ink));
+}
+
+/* The handset stays a dark device in both themes. The page around it follows the theme. */
+.ussd-device {
+  --kb-ink: 0 0 0;
+  --kb-panel: 18 18 20;
+  --kb-line: 63 63 70;
+  --kb-mist: 161 161 170;
+  --kb-paper: 244 244 245;
+  --kb-magenta: 248 24 132;
+  color-scheme: dark;
+  color: rgb(var(--kb-paper));
+}
+
+.logo-for-light {
+  display: none;
+}
+
+[data-theme="light"] .logo-for-dark {
+  display: none;
+}
+
+[data-theme="light"] .logo-for-light {
+  display: block;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .logo-for-dark {
+    display: none;
+  }
+  :root:not([data-theme]) .logo-for-light {
+    display: block;
+  }
+}
+
+[data-theme="light"] .when-dark {
+  display: none;
+}
+
+.when-light {
+  display: none;
+}
+
+[data-theme="light"] .when-light {
+  display: inline;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .when-dark {
+    display: none;
+  }
+  :root:not([data-theme]) .when-light {
+    display: inline;
+  }
+}
+
+@media print {
+  :root,
+  [data-theme="dark"],
+  [data-theme="light"] {
+    --kb-ink: 255 255 255;
+    --kb-panel: 255 255 255;
+    --kb-line: 212 212 216;
+    --kb-mist: 63 63 70;
+    --kb-paper: 18 18 20;
+    --kb-magenta: 217 19 114;
+    --kb-success-ink: 22 101 52;
+    --kb-warning-ink: 146 64 14;
+    --kb-danger-ink: 185 28 28;
+    color-scheme: light;
+  }
+  .logo-for-dark {
+    display: none !important;
+  }
+  .logo-for-light {
+    display: block !important;
+  }
+  header,
+  nav {
+    position: static !important;
+  }
 }

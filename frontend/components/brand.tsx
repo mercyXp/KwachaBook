@@ -1,13 +1,18 @@
 import Link from "next/link";
 
-export function Logo({ className = "h-14 w-auto" }: { className?: string }) {
-  return <img src="/logo.png" alt="KwachaBook — Speak • Track • Grow" className={className} />;
+export function Logo({ className = "h-14" }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center ${className}`}>
+      <img src="/logo-dark.png" alt="KwachaBook — Speak • Track • Grow" className="logo-for-dark h-full w-auto" />
+      <img src="/logo-light.png" alt="KwachaBook — Speak • Track • Grow" className="logo-for-light h-full w-auto" />
+    </span>
+  );
 }
 
 export function Wordmark() {
   return (
     <span className="text-lg font-semibold tracking-tight">
-      <span className="text-white">Kwacha</span>
+      <span className="text-paper">Kwacha</span>
       <span className="text-magenta">Book</span>
     </span>
   );
@@ -25,7 +30,7 @@ export function PrototypeNote({ compact = false }: { compact?: boolean }) {
 export function BrandLink() {
   return (
     <Link href="/" className="flex items-center gap-2">
-      <img src="/logo.png" alt="" className="h-10 w-auto" />
+      <Logo className="h-10" />
     </Link>
   );
 }

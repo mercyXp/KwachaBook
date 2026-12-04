@@ -2,10 +2,10 @@ import { cn } from "@/lib/utils";
 
 const tones: Record<string, string> = {
   default: "bg-magenta/15 text-magenta",
-  success: "bg-emerald-500/15 text-emerald-400",
-  warning: "bg-amber-500/15 text-amber-300",
-  danger: "bg-red-500/15 text-red-300",
-  neutral: "bg-white/10 text-zinc-300",
+  success: "bg-emerald-500/15 text-[rgb(var(--kb-success-ink))]",
+  warning: "bg-amber-500/15 text-[rgb(var(--kb-warning-ink))]",
+  danger: "bg-red-500/15 text-[rgb(var(--kb-danger-ink))]",
+  neutral: "bg-paper/10 text-mist",
 };
 
 export function Badge({ className, tone = "default", ...props }: React.HTMLAttributes<HTMLSpanElement> & { tone?: keyof typeof tones }) {

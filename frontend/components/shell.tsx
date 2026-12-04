@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { LayoutDashboard, MessageSquare, Mic, Phone, Shield, Sparkles } from "lucide-react";
 import { BrandLink, PrototypeNote } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useAuth, type Account } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -56,8 +57,8 @@ export function Shell({
         : traderLinks;
 
   return (
-    <div className="min-h-screen bg-black">
-      <header className="sticky top-0 z-20 border-b border-line bg-black/90 backdrop-blur">
+    <div className="min-h-screen bg-ink">
+      <header className="sticky top-0 z-20 border-b border-line bg-ink/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <BrandLink />
           <nav className="hidden items-center gap-1 md:flex">
@@ -66,7 +67,7 @@ export function Shell({
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "rounded-full px-3 py-2 text-sm text-mist hover:text-white",
+                  "rounded-full px-3 py-2 text-sm text-mist hover:text-paper",
                   path === link.href && "bg-magenta text-white hover:text-white",
                 )}
               >
@@ -79,6 +80,7 @@ export function Shell({
               <div className="text-sm font-medium">{user.full_name}</div>
               <div className="text-xs text-mist">{user.area || user.role}</div>
             </div>
+            <ThemeToggle />
             <Button variant="outline" size="sm" onClick={logout}>
               Sign out
             </Button>
@@ -87,7 +89,7 @@ export function Shell({
         <div className="h-0.5 bg-magenta" />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 pb-28">{children}</main>
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-black md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-ink md:hidden">
         <div className="grid grid-cols-5">
           {links.slice(0, 5).map((link) => {
             const Icon = link.icon;

@@ -8,6 +8,19 @@ test("landing is an honest prototype", async ({ page }) => {
   await expect(page.getByRole("img", { name: /KwachaBook/ }).first()).toBeVisible();
 });
 
+test("theme toggle remembers light mode", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByTestId("theme-toggle")).toContainText("Dark mode");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+});
+
 test("trader can sign in and read ledger numbers", async ({ page }) => {
   await page.goto("/login");
   await page.getByTestId("demo-trader").click();
