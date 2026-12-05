@@ -2,59 +2,74 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Dark is the default. The OS light preference applies until a saved choice sets data-theme. */
+/*
+  Zambian flag palette, as design tokens.
+  Black and white are the surfaces. Red (--kb-accent) is the action colour.
+  --kb-accent-text is a red that stays readable on that surface (lighter on black).
+  Green (--kb-green) is the secondary: success, charts, and the handset screen.
+  Flag red #C8102E with white text is about 5.9:1. Light red #FF8C80 on black is about 8:1.
+  Green #0F6B12 on white is about 6.7:1. Green #4ADE80 on black is about 12:1.
+*/
+
 :root {
   --kb-ink: 0 0 0;
-  --kb-panel: 18 18 20;
-  --kb-line: 42 42 46;
-  --kb-mist: 161 161 170;
-  --kb-paper: 244 244 245;
-  --kb-magenta: 248 24 132;
+  --kb-panel: 14 20 16;
+  --kb-line: 46 54 48;
+  --kb-mist: 186 186 186;
+  --kb-paper: 255 255 255;
+  --kb-accent: 200 16 46;
+  --kb-accent-text: 255 140 128;
+  --kb-green: 74 222 128;
   --kb-success-ink: 74 222 128;
   --kb-warning-ink: 252 211 77;
-  --kb-danger-ink: 252 165 165;
+  --kb-danger-ink: 255 140 128;
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     --kb-ink: 255 255 255;
-    --kb-panel: 246 246 247;
-    --kb-line: 228 228 231;
-    --kb-mist: 63 63 70;
-    --kb-paper: 18 18 20;
-    --kb-magenta: 217 19 114;
-    --kb-success-ink: 22 101 52;
+    --kb-panel: 246 249 246;
+    --kb-line: 214 224 216;
+    --kb-mist: 55 55 55;
+    --kb-paper: 0 0 0;
+    --kb-accent: 200 16 46;
+    --kb-accent-text: 200 16 46;
+    --kb-green: 15 107 18;
+    --kb-success-ink: 15 107 18;
     --kb-warning-ink: 146 64 14;
-    --kb-danger-ink: 185 28 28;
+    --kb-danger-ink: 153 27 27;
     color-scheme: light;
   }
 }
 
 [data-theme="dark"] {
   --kb-ink: 0 0 0;
-  --kb-panel: 18 18 20;
-  --kb-line: 42 42 46;
-  --kb-mist: 161 161 170;
-  --kb-paper: 244 244 245;
-  --kb-magenta: 248 24 132;
+  --kb-panel: 14 20 16;
+  --kb-line: 46 54 48;
+  --kb-mist: 186 186 186;
+  --kb-paper: 255 255 255;
+  --kb-accent: 200 16 46;
+  --kb-accent-text: 255 140 128;
+  --kb-green: 74 222 128;
   --kb-success-ink: 74 222 128;
   --kb-warning-ink: 252 211 77;
-  --kb-danger-ink: 252 165 165;
+  --kb-danger-ink: 255 140 128;
   color-scheme: dark;
 }
 
 [data-theme="light"] {
   --kb-ink: 255 255 255;
-  --kb-panel: 246 246 247;
-  --kb-line: 228 228 231;
-  --kb-mist: 63 63 70;
-  --kb-paper: 18 18 20;
-  /* #D91372: white text and this pink on white both clear WCAG AA (about 4.9:1). */
-  --kb-magenta: 217 19 114;
-  --kb-success-ink: 22 101 52;
+  --kb-panel: 246 249 246;
+  --kb-line: 214 224 216;
+  --kb-mist: 55 55 55;
+  --kb-paper: 0 0 0;
+  --kb-accent: 200 16 46;
+  --kb-accent-text: 200 16 46;
+  --kb-green: 15 107 18;
+  --kb-success-ink: 15 107 18;
   --kb-warning-ink: 146 64 14;
-  --kb-danger-ink: 185 28 28;
+  --kb-danger-ink: 153 27 27;
   color-scheme: light;
 }
 
@@ -73,7 +88,7 @@ body {
 }
 
 ::selection {
-  background: rgb(var(--kb-magenta));
+  background: rgb(var(--kb-accent));
   color: white;
 }
 
@@ -97,11 +112,15 @@ body {
 /* The handset stays a dark device in both themes. The page around it follows the theme. */
 .ussd-device {
   --kb-ink: 0 0 0;
-  --kb-panel: 18 18 20;
-  --kb-line: 63 63 70;
-  --kb-mist: 161 161 170;
-  --kb-paper: 244 244 245;
-  --kb-magenta: 248 24 132;
+  --kb-panel: 14 20 16;
+  --kb-line: 46 54 48;
+  --kb-mist: 186 186 186;
+  --kb-paper: 255 255 255;
+  --kb-accent: 200 16 46;
+  --kb-accent-text: 255 140 128;
+  --kb-green: 74 222 128;
+  --kb-success-ink: 74 222 128;
+  --kb-danger-ink: 255 140 128;
   color-scheme: dark;
   color: rgb(var(--kb-paper));
 }
@@ -160,13 +179,15 @@ body {
   [data-theme="light"] {
     --kb-ink: 255 255 255;
     --kb-panel: 255 255 255;
-    --kb-line: 212 212 216;
-    --kb-mist: 63 63 70;
-    --kb-paper: 18 18 20;
-    --kb-magenta: 217 19 114;
-    --kb-success-ink: 22 101 52;
+    --kb-line: 214 224 216;
+    --kb-mist: 55 55 55;
+    --kb-paper: 0 0 0;
+    --kb-accent: 200 16 46;
+    --kb-accent-text: 200 16 46;
+    --kb-green: 15 107 18;
+    --kb-success-ink: 15 107 18;
     --kb-warning-ink: 146 64 14;
-    --kb-danger-ink: 185 28 28;
+    --kb-danger-ink: 153 27 27;
     color-scheme: light;
   }
   .logo-for-dark {

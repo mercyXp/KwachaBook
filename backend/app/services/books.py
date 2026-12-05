@@ -12,6 +12,7 @@ from app.models import (
     AnomalyFlag,
     CreditScore,
     Filing,
+    InboundPayment,
     LedgerEntry,
     LoanOffer,
     Payment,
@@ -36,6 +37,7 @@ def clear_activity(db: Session, trader: User, *, include_sms: bool = False) -> N
         db.execute(delete(Filing).where(Filing.tax_period_id.in_(period_ids)))
         db.execute(delete(Payment).where(Payment.tax_period_id.in_(period_ids)))
     db.execute(delete(TaxPeriod).where(TaxPeriod.trader_id == trader.id))
+    db.execute(delete(InboundPayment).where(InboundPayment.trader_id == trader.id))
     db.execute(delete(LedgerEntry).where(LedgerEntry.trader_id == trader.id))
     db.execute(delete(CreditScore).where(CreditScore.trader_id == trader.id))
     db.execute(delete(LoanOffer).where(LoanOffer.trader_id == trader.id))

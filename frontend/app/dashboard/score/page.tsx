@@ -36,7 +36,7 @@ export default function ScorePage() {
         <div className="mt-6 grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
           <Card>
             <CardContent className="pt-8">
-              <div className="tabular text-6xl font-semibold text-magenta" data-testid="score-value">
+              <div className="tabular text-6xl font-semibold text-accent-text" data-testid="score-value">
                 {score.score}
               </div>
               <div className="mt-2 text-lg">{score.band}</div>

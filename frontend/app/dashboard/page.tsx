@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useChartTheme } from "@/lib/chart-theme";
+import { Wallets } from "@/components/wallets";
 import { Shell } from "@/components/shell";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +22,19 @@ type Overview = {
   tax_periods: { id: string; year: number; month: number; estimated_tax: string; status: string; rate_label: string; payment_ref: string | null }[];
   score: { score: number; band: string; reasons: { text: string; direction: string }[]; model_version: string; note: string } | null;
   daily: { date: string; sales: number; expenses: number }[];
-  recent_entries: { id: string; entry_type: string; item: string; amount: string; occurred_on: string; source: string }[];
+  recent_entries: {
+    id: string;
+    entry_type: string;
+    item: string;
+    amount: string;
+    occurred_on: string;
+    source: string;
+    capture?: string;
+    capture_label?: string;
+    payer_ref?: string | null;
+    payment_simulated?: boolean;
+  }[];
+  capture?: { today: { auto: string; cash: string; statement: string } };
   tips: { id: string; body: string; source: string }[];
   anomalies: { id: string; title: string; detail: string; severity: string }[];
   offers: { id: string; amount: string; status: string; term_days: number; message: string; simulated: boolean }[];
@@ -62,6 +75,35 @@ export default function DashboardPage() {
               {data.trader.full_name} · {data.trader.business_type} · {data.trader.area}
             </p>
           </div>
+          {data.capture && (
+            <Card data-testid="capture-split">
+              <CardHeader>
+                <CardTitle>How today’s sales arrived</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <div className="text-xs text-mist">Auto-captured mobile money</div>
+                    <div className="tabular text-2xl font-semibold" data-testid="dash-auto">
+                      {zmw(data.capture.today.auto)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-mist">Cash · USSD, SMS, voice</div>
+                    <div className="tabular text-2xl font-semibold" data-testid="dash-cash">
+                      {zmw(data.capture.today.cash)}
+                    </div>
+                  </div>
+                </div>
+                <p className="mt-3 text-xs leading-5 text-mist">
+                  Provider receipts post on their own. Cash is what you record. A simulated receipt stays labelled simulated.
+                </p>
+                <Link href="/pay" className="mt-3 inline-block text-xs text-accent-text">
+                  Customer pays this stall
+                </Link>
+              </CardContent>
+            </Card>
+          )}
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Today’s sales" value={zmw(data.today.sales)} testid="dash-today" />
             <Stat label="This month’s turnover" value={zmw(data.month.sales)} />
@@ -83,7 +125,7 @@ export default function DashboardPage() {
                   <XAxis dataKey="label" stroke={chart.axis} fontSize={12} tickLine={false} axisLine={false} />
                   <YAxis stroke={chart.axis} fontSize={12} tickLine={false} axisLine={false} />
                   <Tooltip
-                    cursor={{ fill: "rgba(248,24,132,0.08)" }}
+                    cursor={{ fill: "rgba(74,222,128,0.14)" }}
                     contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, borderRadius: 12, color: chart.tooltipText }}
                     formatter={(value: number, name: string) => [zmw(value), name === "sales" ? "Sales" : "Costs"]}
                   />
@@ -97,21 +139,27 @@ export default function DashboardPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Recent entries</CardTitle>
-                <Link href="/dashboard/ledger" className="text-xs text-magenta">
+                <Link href="/dashboard/ledger" className="text-xs text-accent-text">
                   Full ledger
                 </Link>
               </CardHeader>
               <CardContent>
                 <ul className="divide-y divide-line">
                   {data.recent_entries.map((entry) => (
-                    <li key={entry.id} className="flex items-center justify-between py-3 text-sm">
+                    <li key={entry.id} className="flex items-center justify-between gap-3 py-3 text-sm" data-testid="ledger-row" data-capture={entry.capture || entry.source}>
                       <div>
                         <div className="capitalize">{entry.item}</div>
                         <div className="text-xs text-mist">
-                          {entry.occurred_on} · {entry.source} · {entry.entry_type}
+                          {entry.occurred_on} · {entry.capture_label || entry.source}
+                          {entry.payer_ref ? ` · ${entry.payer_ref}` : ""} · {entry.entry_type}
                         </div>
                       </div>
-                      <div className={entry.entry_type === "sale" ? "tabular text-paper" : "tabular text-mist"}>{zmw(entry.amount)}</div>
+                      <div className="text-right">
+                        <div className={entry.entry_type === "sale" ? "tabular text-paper" : "tabular text-mist"}>{zmw(entry.amount)}</div>
+                        <Badge className="mt-1" tone={entry.capture === "auto" ? "default" : entry.payment_simulated ? "warning" : "neutral"}>
+                          {entry.capture === "auto" ? "Auto" : entry.capture === "cash" ? "Cash" : entry.capture === "statement" ? "Statement" : "Book"}
+                        </Badge>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -129,7 +177,7 @@ export default function DashboardPage() {
                     </p>
                   ))}
                   <p className="text-xs text-mist">{data.score?.note}</p>
-                  <Link href="/dashboard/score" className="text-xs text-magenta">
+                  <Link href="/dashboard/score" className="text-xs text-accent-text">
                     Score detail
                   </Link>
                 </CardContent>
@@ -210,12 +258,13 @@ export default function DashboardPage() {
                 <p className="text-sm">Statement receipts {zmw(data.mobile_money.mobile_money_evidence)}</p>
                 <p className="mt-2 text-sm">Match rate {(data.mobile_money.match_rate * 100).toFixed(0)}%</p>
                 <p className="mt-2 text-xs text-mist">{data.mobile_money.note}</p>
-                <Link href="/statements" className="mt-3 inline-block text-xs text-magenta">
+                <Link href="/statements" className="mt-3 inline-block text-xs text-accent-text">
                   Import a statement
                 </Link>
               </CardContent>
             </Card>
           )}
+          {token && <Wallets token={token} />}
           <p className="text-xs leading-5 text-mist">{latestBill?.rate_label || data.tax_preview.rate_label}</p>
         </div>
       )}
@@ -260,6 +309,32 @@ function OfflineBooks({ snapshot }: { snapshot: OfflineSnapshot }) {
           </CardContent>
         </Card>
       </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Today’s lines</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="divide-y divide-line">
+            {snapshot.entries
+              .filter((entry) => entry.occurred_on === snapshot.clock)
+              .map((entry) => (
+                <li key={entry.id} className="flex items-center justify-between py-3 text-sm" data-testid="ledger-row" data-capture={entry.capture || entry.source}>
+                  <div>
+                    <div className="capitalize">{entry.item}</div>
+                    <div className="text-xs text-mist">
+                      {entry.capture_label || entry.source}
+                      {entry.payer_ref ? ` · ${entry.payer_ref}` : ""}
+                    </div>
+                  </div>
+                  <div className="tabular">{zmw(entry.amount)}</div>
+                </li>
+              ))}
+          </ul>
+          {snapshot.entries.every((entry) => entry.occurred_on !== snapshot.clock) && (
+            <p className="text-sm text-mist">No lines for {snapshot.clock} yet. Run Mwila’s day to post a simulated customer payment and the cash voice note.</p>
+          )}
+        </CardContent>
+      </Card>
       <p className="text-xs text-mist">{snapshot.forecast.label}</p>
     </div>
   );

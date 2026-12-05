@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { LOGO_SRC } from "@/lib/logo";
 
 const GATEWAY = process.env.NEXT_PUBLIC_GATEWAY_TOKEN || "kwachabook-demo-gateway";
 
@@ -81,11 +82,11 @@ export default function UssdPage() {
         <div className="ussd-device mx-auto w-[320px] rounded-[2.2rem] border border-zinc-700 bg-zinc-950 p-4 shadow-glow" data-testid="ussd-phone">
           <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-zinc-800" />
           <div className="overflow-hidden rounded-2xl border border-line bg-black">
-            <div className="flex items-center gap-2 bg-magenta px-3 py-2 text-xs font-semibold text-white">
-              <img src="/logo.png" alt="" className="h-6 w-auto brightness-200" />
+            <div className="flex items-center gap-2 bg-accent px-3 py-2 text-xs font-semibold text-white">
+              <img src={LOGO_SRC.mark} alt="" className="h-6 w-auto" />
               <span>KwachaBook</span>
             </div>
-            <pre data-testid="ussd-screen" className="min-h-56 whitespace-pre-wrap px-3 py-3 font-mono text-[13px] leading-5 text-white">
+            <pre data-testid="ussd-screen" className="min-h-56 whitespace-pre-wrap px-3 py-3 font-mono text-[13px] leading-5 text-leaf">
               {screen}
             </pre>
           </div>
@@ -128,7 +129,7 @@ export default function UssdPage() {
         <div>
           <h1 className="text-3xl font-semibold">USSD phone</h1>
           <p className="mt-2 max-w-xl text-sm leading-6 text-mist">
-            A simulated basic-phone session. The short code *384*65# is fictional. The server keeps the menu state, including back, cancel, invalid replies, and timeout. Zamtel is not connected.
+            Cash sales and costs on a basic phone. Dial the fictional code *384*65#, then 1 Sale. Mobile-money payments post on their own and show under Today as Auto. The server keeps the menu, including back, cancel, invalid replies, and timeout. Zamtel is not connected.
           </p>
           <label className="mt-6 block max-w-xs text-sm">
             Phone number

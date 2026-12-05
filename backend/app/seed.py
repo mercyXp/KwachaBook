@@ -7,6 +7,7 @@ from app.core.db import SessionLocal
 from app.models import LedgerEntry, User
 from app.services.audit import audit
 from app.services.books import rebuild_books, upsert_user
+from app.services.collections import ensure_primary_wallet
 from app.services.scoring import ensure_model
 from app.services.tax import ensure_default_rate
 
@@ -31,6 +32,7 @@ def seed() -> None:
                 "tax_regime": spec.get("tax_regime", "turnover"),
             }
             user = upsert_user(db, role="trader", password=TRADER_PASSWORD, **fields)
+            ensure_primary_wallet(db, user, "zamtel")
             existing = db.scalar(select(func.count()).select_from(LedgerEntry).where(LedgerEntry.trader_id == user.id))
             if not existing:
                 rebuild_books(db, user, spec, include_sms=False)

@@ -61,6 +61,14 @@ export default function DemoPage() {
   }
 
   const steps = Object.fromEntries((run?.steps || []).map((step) => [String(step.step), step]));
+  const payment = steps.customer_payment as {
+    amount?: string;
+    payer_reference?: string;
+    note?: string;
+    simulated?: boolean;
+    provider?: string;
+    entry?: { item: string; amount: string; capture_label?: string };
+  } | undefined;
   const voice = steps.voice as { transcript?: string; entries?: { entry_type: string; item: string; amount: string }[]; speech_provider?: string; parser?: string } | undefined;
   const daily = steps.daily_sms as { sms?: string } | undefined;
   const tax = steps.fast_forward as { period?: { estimated_tax: string; turnover: string; rate_percent: string; year: number; month: number; rate_label: string } } | undefined;
@@ -82,16 +90,16 @@ export default function DemoPage() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-16">
-        <p className="text-xs font-semibold tracking-[0.18em] text-magenta">GUIDED DEMO</p>
+        <p className="text-xs font-semibold tracking-[0.18em] text-accent-text">GUIDED DEMO</p>
         <h1 className="mt-2 text-4xl font-semibold">Mwila sells vegetables at Soweto Market</h1>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-mist">
-          One button replays the whole loop from the database, not from a slide. A voice note is transcribed with the bundled sample, the rules parser writes the ledger, a daily SMS goes out, the previous month is closed, simulated Zamtel mobile money pays the sample tax, the score is recomputed, a simulated lender offer is created, and the ZRA desk can see a newly compliant trader. Run it again any time. It resets Mwila’s books first.
+          One button replays the whole loop from the database, not from a slide. A customer pays Mwila’s Zamtel Money till and the sale lands on its own. A voice note then records the cash sales. A daily SMS sums both. The previous month is closed, simulated Zamtel mobile money pays the sample tax, the score is recomputed, a simulated lender offer is created, and the ZRA desk can see a newly compliant trader. Run it again any time. It resets Mwila’s books first. Mobile-money receipts in this prototype are simulated.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <button
             type="button"
             data-testid="offline-switch"
-            className={offline.enabled ? "rounded-full bg-magenta px-4 py-2 text-sm font-semibold text-white" : "rounded-full border border-line px-4 py-2 text-sm text-paper"}
+            className={offline.enabled ? "rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white" : "rounded-full border border-line px-4 py-2 text-sm text-paper"}
             onClick={() => offline.setEnabled(!offline.enabled)}
           >
             {offline.enabled ? "Offline backup is on" : "Use offline backup"}
@@ -120,6 +128,15 @@ export default function DemoPage() {
         {error && <p className="mt-4 text-sm text-status-danger">{error}</p>}
         {offline.enabled && offline.snapshot.phase === "done" && (
           <div className="mt-8 space-y-4" data-testid="demo-result">
+            <Card>
+              <CardHeader>
+                <CardTitle>Offline customer payment</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm">Auto-captured · Zamtel Money · simulated · tomatoes {zmw("180.00")} from 0971555001.</p>
+                <p className="mt-2 text-xs text-mist">Simulated Zamtel Money collection. No wallet was debited. This is not a live Zamtel Money payment.</p>
+              </CardContent>
+            </Card>
             <Card>
               <CardHeader>
                 <CardTitle>Offline voice note</CardTitle>
@@ -157,7 +174,19 @@ export default function DemoPage() {
           <div className="mt-8 space-y-4" data-testid="demo-result">
             <Card>
               <CardHeader>
-                <CardTitle>1 · Voice note</CardTitle>
+                <CardTitle>1 · Customer pays Mwila</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm capitalize" data-testid="demo-payment">
+                  {payment?.entry?.capture_label || "Auto-captured"} · {payment?.entry?.item} {zmw(payment?.amount)} from {payment?.payer_reference}
+                </p>
+                <p className="mt-2 text-xs text-mist">{payment?.note}</p>
+                <p className="mt-2 text-xs text-mist">Provider {payment?.provider}. Mwila did not type this sale.</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>2 · Voice note, cash sales</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm">“{voice.transcript}”</p>
@@ -175,7 +204,7 @@ export default function DemoPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>2 · Daily SMS</CardTitle>
+                <CardTitle>3 · Daily SMS</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm leading-6">{daily?.sms}</p>
@@ -183,7 +212,7 @@ export default function DemoPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>3 · Month-end sample tax</CardTitle>
+                <CardTitle>4 · Month-end sample tax</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm">
@@ -194,7 +223,7 @@ export default function DemoPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>4 · Simulated mobile money</CardTitle>
+                <CardTitle>5 · Simulated tax payment</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm">
@@ -204,7 +233,7 @@ export default function DemoPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>5 · Score</CardTitle>
+                <CardTitle>6 · Score</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="tabular text-lg" data-testid="demo-score">
@@ -219,7 +248,7 @@ export default function DemoPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>6 · Lender offer</CardTitle>
+                <CardTitle>7 · Lender offer</CardTitle>
               </CardHeader>
               <CardContent>
                 {offer?.created && offer.offer ? (
@@ -233,7 +262,7 @@ export default function DemoPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>7 · ZRA view</CardTitle>
+                <CardTitle>8 · ZRA view</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm">Newly compliant on this prototype:</p>
@@ -246,7 +275,7 @@ export default function DemoPage() {
                 </ul>
                 <p className="mt-4 text-xs text-mist">Area totals stay anonymous. Open the admin desk for flags and the sample rate.</p>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <Link href="/dashboard" className="rounded-full bg-magenta px-4 py-2 text-sm font-semibold text-white">
+                  <Link href="/dashboard" className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white">
                     Trader dashboard
                   </Link>
                   <Link href="/ussd" className="rounded-full border border-line px-4 py-2 text-sm">

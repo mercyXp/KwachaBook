@@ -40,6 +40,8 @@ services:
         value: simulated
       - key: MOMO_PROVIDER
         value: simulated
+      - key: COLLECTIONS_PROVIDER
+        value: simulated
       - key: ZRA_PROVIDER
         value: simulated
       - key: ZRA_VSDC_PROVIDER

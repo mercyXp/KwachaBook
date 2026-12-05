@@ -31,15 +31,15 @@ export default function SmsPage() {
         <div className="rounded-[2rem] border border-line bg-panel p-4">
           <div className="rounded-2xl border border-line bg-ink">
             <div className="border-b border-line px-4 py-3">
-              <div className="text-xs text-magenta">Messages</div>
+              <div className="text-xs text-accent-text">Messages</div>
               <div className="font-semibold">KwachaBook</div>
               <div className="text-xs text-mist">{user?.phone} · simulated SMS</div>
             </div>
             <div className="flex min-h-80 flex-col gap-3 px-3 py-4" data-testid="sms-thread">
               {messages.map((message) => (
                 <div key={message.id} className={message.direction === "outbound" ? "max-w-[90%] self-start" : "max-w-[90%] self-end"}>
-                  <div className="mb-1 text-[11px] text-magenta">{message.direction === "outbound" ? "KwachaBook" : "You"}</div>
-                  <div className={message.direction === "outbound" ? "rounded-2xl rounded-tl-sm border border-line bg-panel px-3 py-2 text-sm leading-6 text-paper" : "rounded-2xl rounded-tr-sm bg-magenta px-3 py-2 text-sm leading-6 text-white"}>
+                  <div className="mb-1 text-[11px] text-accent-text">{message.direction === "outbound" ? "KwachaBook" : "You"}</div>
+                  <div className={message.direction === "outbound" ? "rounded-2xl rounded-tl-sm border border-line bg-panel px-3 py-2 text-sm leading-6 text-paper" : "rounded-2xl rounded-tr-sm bg-accent px-3 py-2 text-sm leading-6 text-white"}>
                     {message.body}
                   </div>
                 </div>

@@ -62,7 +62,7 @@ export default function AdminPage() {
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         {tabs.map(([id, label]) => (
-          <button key={id} className={tab === id ? "rounded-full bg-magenta px-4 py-2 text-sm text-white" : "rounded-full border border-line px-4 py-2 text-sm text-mist"} onClick={() => setTab(id)}>
+          <button key={id} className={tab === id ? "rounded-full bg-accent px-4 py-2 text-sm text-white" : "rounded-full border border-line px-4 py-2 text-sm text-mist"} onClick={() => setTab(id)}>
             {label}
           </button>
         ))}

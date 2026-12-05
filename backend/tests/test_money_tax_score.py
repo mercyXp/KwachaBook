@@ -60,7 +60,8 @@ def test_score_reasons_and_separation():
     assert steady.score > building.score
     assert any(reason["text"] == "up because you recorded 26 of 30 days" for reason in strong.reasons)
     assert any("sample tax" in reason["text"] for reason in strong.reasons)
-    assert strong.model_version == "kb-logit-v2"
+    assert strong.model_version == "kb-logit-v3"
+    assert any("mobile-money provider" in reason["text"] for reason in strong.reasons)
 
 
 def test_recompute_uses_recorded_days(db):

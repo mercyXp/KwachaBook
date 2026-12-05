@@ -46,7 +46,7 @@ export default function LenderPage() {
                 </span>
               </CardTitle>
               <div className="text-right">
-                <div className="tabular text-2xl text-magenta">{row.score?.score ?? "—"}</div>
+                <div className="tabular text-2xl text-accent-text">{row.score?.score ?? "—"}</div>
                 <div className="text-xs text-mist">{row.score?.band}</div>
               </div>
             </CardHeader>

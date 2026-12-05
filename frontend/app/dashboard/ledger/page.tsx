@@ -9,7 +9,18 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { zmw } from "@/lib/format";
 
-type Entry = { id: string; entry_type: string; item: string; amount: string; occurred_on: string; source: string; parser: string | null; confidence: string | null };
+type Entry = {
+  id: string;
+  entry_type: string;
+  item: string;
+  amount: string;
+  occurred_on: string;
+  source: string;
+  capture_label?: string;
+  payer_ref?: string | null;
+  parser: string | null;
+  confidence: string | null;
+};
 
 export default function LedgerPage() {
   const { token } = useAuth();
@@ -30,7 +41,9 @@ export default function LedgerPage() {
   return (
     <Shell role="trader">
       <h1 className="text-3xl font-semibold">Ledger</h1>
-      <p className="mt-2 max-w-2xl text-sm text-mist">Every line is stored as kwacha and ngwee, not a floating-point guess. Add a line in plain text if you are not on USSD.</p>
+      <p className="mt-2 max-w-2xl text-sm text-mist">
+        Every line is stored as kwacha and ngwee, not a floating-point guess. Auto-captured mobile money posts on its own. Typed lines here, and USSD, SMS, and voice, are cash. Add a cash line in plain text if you are not on USSD.
+      </p>
       <form
         className="mt-6 flex flex-col gap-3 sm:flex-row"
         onSubmit={async (event) => {
@@ -64,7 +77,10 @@ export default function LedgerPage() {
                   <td className="py-3">{entry.occurred_on}</td>
                   <td className="capitalize">{entry.entry_type}</td>
                   <td className="capitalize">{entry.item}</td>
-                  <td className="text-mist">{entry.source}</td>
+                  <td className="text-mist">
+                    {entry.capture_label || entry.source}
+                    {entry.payer_ref ? ` · ${entry.payer_ref}` : ""}
+                  </td>
                   <td className="tabular text-right">{zmw(entry.amount)}</td>
                 </tr>
               ))}

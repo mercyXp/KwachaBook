@@ -10,10 +10,10 @@ The sample tax rate is an admin setting, seeded at 4% and labelled in the produc
 
 ## What you can click through
 
-1. **Record** on the USSD phone (`*384*65#` is a fictional short code), by SMS (`nagulisha tomato 450, bought stock 200`), or with the bundled Soweto voice note.
-2. **Organise.** A rules parser (or an optional language model) writes sale/expense, item, kwacha amount, date, and confidence. A daily SMS sums the day. Every outbound SMS is stored.
+1. **Record.** When a customer pays the stall by Zamtel Money, MTN MoMo, or Airtel Money, the receipt is posted to the book on its own: sale, amount, date, payer, and channel. The trader does nothing. USSD (`*384*65#` is a fictional short code), SMS (`nagulisha tomato 450, bought stock 200`), and the bundled Soweto voice note are the path for **cash** sales and costs.
+2. **Organise.** A rules parser (or an optional language model) writes sale/expense, item, kwacha amount, date, and confidence. A daily SMS sums the day and splits auto-captured mobile money from cash. Every outbound SMS is stored.
 3. **Comply.** Fast-forward closes the previous month, texts a sample tax estimate, and pays it with simulated Zamtel mobile money. The receipt says it is simulated. A simulated filing acknowledgement is stored and is not sent to ZRA.
-4. **Grow.** A logistic regression, trained on labelled synthetic traders and temperature-scaled, scores the book from 0 to 100 and explains the move (“up because you recorded 26 of 30 days”). Consent lets a simulated lender see the score and offer a sample facility.
+4. **Grow.** A logistic regression (`kb-logit-v3`), trained on labelled synthetic traders and temperature-scaled, scores the book from 0 to 100 and explains the move (“up because you recorded 26 of 30 days”, “up because 72% of recent sales were confirmed by a mobile-money provider”). Provider-confirmed receipts count as stronger evidence than a self-declared line. Consent lets a simulated lender see the score and offer a sample facility.
 5. **Review.** Isolation Forest plus duplicate rules flag a sudden drop in declared sales or a double entry. Imported Airtel Money, MTN MoMo, and Zamtel statements are categorised, deduplicated against typed sales, and compared with what was declared. The match rate is one input to the score.
 6. **Look ahead.** A 30-day cashflow projection uses recent trend and weekday pattern, with a band that widens over the horizon. The screen, the daily SMS, and USSD all say it is not a guarantee.
 7. **Tax regime.** Most seeded traders are on a sample turnover tax. One salon is marked VAT-registered, sees a sample VAT net of costs, and can request a simulated Smart Invoice / VSDC preview. A sample annual threshold is configurable. None of these rates are the official ZRA rates.
@@ -26,11 +26,11 @@ Guided path: **Mwila sells vegetables at Soweto Market.** One button resets her 
 backend/                 FastAPI, SQLAlchemy 2, Alembic, PostgreSQL
   app/api/               HTTP routes and RBAC dependencies
   app/services/          Ledger, parser, USSD state machine, tax, score, anomalies, tips, demo
-  app/providers.py       USSD is the callback; SMS, mobile money, ZRA, speech, and LLM are swappable
+  app/providers.py       USSD is the callback; SMS, mobile money, collections, ZRA, speech, and LLM are swappable
   app/samples/           Mwila's voice note and the transcript the fallback returns
-  alembic/               Migration 0001
+  alembic/               Migrations, including merchant wallets and inbound collections
   tests/                 Parser, money, tax, score, USSD, RBAC, full demo
-frontend/                Next.js App Router, TypeScript, Tailwind, shadcn-style UI, Recharts
+frontend/                Next.js App Router, TypeScript, Tailwind, shadcn-style UI, Recharts. Colours are CSS tokens in `app/globals.css` (black, white, flag red, green). Swap the lockup in `lib/logo.ts` without recoloring the files.
   app/                   Landing, login, trader PWA, USSD phone, SMS, voice, demo, lender, ZRA desk
   public/logo.png        Brand lockup
 render.yaml              Render web service + Postgres
@@ -67,6 +67,14 @@ npm run dev
 Open http://127.0.0.1:3000.
 
 Copy `.env.example` if you want to point at another database or add an OpenAI key. Money is `NUMERIC` in Postgres and `Decimal` in Python.
+
+Collections environment:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `COLLECTIONS_PROVIDER` | `simulated` | `simulated` accepts the inbound webhook and labels every receipt simulated. `http` is the real-adapter shape: a signature-checked webhook is stored with `simulated=false`. Neither value places an outbound call to Zamtel, MTN, or Airtel. |
+| `COLLECTIONS_WEBHOOK_SECRET` | empty, then `USSD_GATEWAY_TOKEN` | Shared secret for `X-Gateway-Token`, `X-Collections-Token`, or the HMAC header. |
+| `USSD_GATEWAY_TOKEN` | `kwachabook-demo-gateway` | Demo gateway token. Also the collections secret when the one above is empty. |
 
 Docker Compose is optional and starts Postgres, the API, and the web app:
 
@@ -107,10 +115,11 @@ USSD registration sets a 4–6 digit PIN. That PIN is the web password for that 
 
 ## Mwila, in order
 
-1. Sign in as Mwila, or open **Mwila’s demo** and press **Run Mwila’s day**.
-2. Or do it by hand: USSD → Dial → 1 Sale → amount → item → 1 Yes. SMS the mixed line. Voice → **Use Mwila’s sample**.
-3. The dashboard charts and the tax card read those rows back from Postgres.
-4. After the guided run, the score reasons include how many of the last 30 days were recorded, the lender desk lists Mwila because she consented, and the ZRA desk lists her sample payment.
+1. Sign in as Mwila, or open **Mwila’s demo** and press **Run Mwila’s day**. The run posts a simulated customer payment to her Zamtel till before the cash voice note, then the daily SMS names both.
+2. Or open **Pay** and press **Customer pays Mwila**. The sale appears on the dashboard as auto-captured, labelled simulated, and the score reasons update. She does not type it.
+3. Cash, by hand: USSD → Dial → 1 Sale → amount → item → 1 Yes. SMS the mixed line. Voice → **Use Mwila’s sample**.
+4. The dashboard charts, the auto/cash split, and the tax card read those rows back from Postgres.
+5. After the guided run, the score reasons include how many of the last 30 days were recorded and whether a mobile-money provider confirmed part of the sales, the lender desk lists Mwila because she consented, and the ZRA desk lists her sample payment.
 
 ## What is real and what is simulated
 
@@ -119,13 +128,14 @@ USSD registration sets a 4–6 digit PIN. That PIN is the web password for that 
 | Ledger, tax maths, sessions, audit | Real Postgres | — |
 | USSD menus | Real state machine behind `POST /api/ussd` | A Zamtel or aggregator callback (Africa’s Talking form is accepted at `/api/ussd/africastalking`) |
 | SMS | Simulated gateway, messages stored | `SMS_PROVIDER=http` and `SMS_WEBHOOK_URL` |
-| Mobile money | `zamtel_momo_simulated`, always succeeds | `MOMO_PROVIDER=http` and `MOMO_WEBHOOK_URL` |
+| Mobile money (tax payment out) | `zamtel_momo_simulated`, always succeeds | `MOMO_PROVIDER=http` and `MOMO_WEBHOOK_URL` |
+| Customer collections in | `zamtel_collections_simulated`, `mtn_collections_simulated`, or `airtel_collections_simulated` on `POST /api/collections/webhook`. Shared secret or HMAC. Idempotent on the provider transaction id. A repeat of a cash sale or an imported statement is linked, not booked twice. The UI says simulated. | `COLLECTIONS_PROVIDER=http` and `COLLECTIONS_WEBHOOK_SECRET`. The network POSTs here. Payload shapes for Zamtel, MTN, and Airtel are documented on `MerchantCollections` in `app/providers.py`. This mode does not call those APIs. |
 | ZRA filing | `zra_simulated` acknowledgement | `ZRA_PROVIDER=http` and `ZRA_WEBHOOK_URL` |
 | Smart Invoice / VSDC | Simulated preview for VAT-registered traders only | `ZRA_VSDC_PROVIDER=http` and `ZRA_VSDC_WEBHOOK_URL` |
 | Statement import | CSV parser for Airtel, MTN, and Zamtel layouts, rules categoriser | Same parser; optional LLM categorisation when `OPENAI_API_KEY` is set |
 | Speech-to-text | Bundled Mwila transcript when the audio hash matches | `OPENAI_API_KEY` uses `OPENAI_TRANSCRIBE_MODEL` (default `gpt-4o-mini-transcribe`) |
 | Parsing and tips | Deterministic rules, including Bemba/Nyanja market words | Same key uses `OPENAI_CHAT_MODEL` (default `gpt-4o-mini`); rules remain the fallback |
-| Score | Logistic regression (`kb-logit-v1`) fit on synthetic labels, temperature-scaled, reasons from feature contributions | Retrain on consented real books only with a lawful basis |
+| Score | Logistic regression (`kb-logit-v3`) fit on synthetic labels, temperature-scaled, reasons from feature contributions. Verified share is provider-confirmed sale volume over all sales in 30 days. Verified consistency is the share of recorded days that had one of those inflows. | Retrain on consented real books only with a lawful basis |
 | Anomalies | Isolation Forest on daily sales, plus a duplicate rule | Same code, real history |
 | Lender offers | Threshold and a sample 4.5% / 30-day illustration | A licensed lender’s own decisioning |
 
@@ -136,7 +146,8 @@ Off-the-shelf speech models are weak in Bemba and Nyanja. **Local-language voice
 ## What a real rollout needs
 
 - A Zamtel USSD short code (or an aggregator agreement), a signed callback, and session billing.
-- A Zamtel Mobile Money merchant collection contract. The simulator does not move value.
+- Merchant collection agreements with **Zamtel Money, MTN MoMo, and Airtel Money**: a till or merchant wallet for each trader, a sandbox, and a signed payment-received webhook aimed at `POST /api/collections/webhook` (`X-Gateway-Token` / `X-Collections-Token`, or `X-Kwachabook-Signature: sha256=<HMAC-SHA256 of the raw body>`). Set `COLLECTIONS_PROVIDER=http` only after that agreement. The simulated provider never calls a live rail and never labels a simulated receipt as live. Traders link the till in the app so the payment maps to the right book, whichever phone either person is using.
+- A Zamtel Mobile Money contract for the separate tax-payment leg. That simulator does not move value either.
 - ZRA’s own interface for the tax product you are actually filing (the prototype does not guess Smart Invoice or turnover-tax rules beyond a labelled sample rate).
 - TPIN verification against ZRA, not the fake 10-digit numbers in the seed.
 - A Data Protection Act basis for storing trader data and for sharing a score. Consent in the prototype is a boolean, not a legal consent record.

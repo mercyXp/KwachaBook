@@ -11,6 +11,12 @@ export type OfflineEntry = {
   amount: string;
   occurred_on: string;
   source: string;
+  capture?: "auto" | "cash" | "statement" | "seed";
+  capture_label?: string;
+  payer_ref?: string;
+  channel?: string;
+  verified?: boolean;
+  payment_simulated?: boolean;
 };
 
 export type OfflineSnapshot = {
@@ -99,6 +105,8 @@ export function buildBaseline(): OfflineSnapshot {
       amount: money(sale),
       occurred_on,
       source: "seed",
+      capture: "seed",
+      capture_label: "Opening book",
     });
     if (cost) {
       entries.push({
@@ -108,6 +116,8 @@ export function buildBaseline(): OfflineSnapshot {
         amount: money(cost),
         occurred_on,
         source: "seed",
+        capture: "seed",
+        capture_label: "Opening book",
       });
     }
     nets.push(sale - cost);
@@ -156,9 +166,23 @@ export function runOfflineDemo(base?: OfflineSnapshot): OfflineSnapshot {
   const start = base ?? buildBaseline();
   const entries = [...start.entries];
   entries.push(
-    { id: "voice-tomato", entry_type: "sale", item: "tomato", amount: "450.00", occurred_on: OFFLINE_CLOCK, source: "voice" },
-    { id: "voice-cabbage", entry_type: "sale", item: "cabbage", amount: "320.00", occurred_on: OFFLINE_CLOCK, source: "voice" },
-    { id: "voice-stock", entry_type: "expense", item: "stock", amount: "200.00", occurred_on: OFFLINE_CLOCK, source: "voice" },
+    {
+      id: "momo-tomato",
+      entry_type: "sale",
+      item: "tomatoes",
+      amount: "180.00",
+      occurred_on: OFFLINE_CLOCK,
+      source: "momo",
+      capture: "auto",
+      capture_label: "Auto-captured · Zamtel Money · simulated",
+      payer_ref: "0971555001",
+      channel: "zamtel",
+      verified: true,
+      payment_simulated: true,
+    },
+    { id: "voice-tomato", entry_type: "sale", item: "tomato", amount: "450.00", occurred_on: OFFLINE_CLOCK, source: "voice", capture: "cash", capture_label: "Cash · Voice" },
+    { id: "voice-cabbage", entry_type: "sale", item: "cabbage", amount: "320.00", occurred_on: OFFLINE_CLOCK, source: "voice", capture: "cash", capture_label: "Cash · Voice" },
+    { id: "voice-stock", entry_type: "expense", item: "stock", amount: "200.00", occurred_on: OFFLINE_CLOCK, source: "voice", capture: "cash", capture_label: "Cash · Voice" },
   );
   const november = entries.filter((entry) => entry.entry_type === "sale" && entry.occurred_on.startsWith("2026-11"));
   const turnover = november.reduce((sum, entry) => sum + Number(entry.amount), 0);
@@ -168,7 +192,7 @@ export function runOfflineDemo(base?: OfflineSnapshot): OfflineSnapshot {
     {
       id: "daily",
       direction: "outbound" as const,
-      body: `KwachaBook 05 Dec: Sales K770.00. Costs K200.00. Net K570.00. 30d proj K${start.forecast.total}. Not a guarantee.`,
+      body: `KwachaBook 05 Dec: Sales K950.00 (auto K180.00, cash K770.00). Costs K200.00. Net K750.00. 30d proj K${start.forecast.total}. Not a guarantee.`,
     },
     {
       id: "tax",
@@ -190,6 +214,7 @@ export function runOfflineDemo(base?: OfflineSnapshot): OfflineSnapshot {
     reasons: [
       "up because you recorded 26 of 30 days",
       "up because you paid your sample tax estimate",
+      "up because 2% of recent sales were confirmed by a mobile-money provider",
     ],
     tax: {
       ...start.tax,

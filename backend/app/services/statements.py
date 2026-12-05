@@ -209,6 +209,17 @@ def _rows_from_csv(text: str) -> tuple[str, list[dict]]:
     return provider, parsed
 
 
+def _find_external(db: Session, trader: User, provider: str, external_ref: str) -> LedgerEntry | None:
+    """A provider transaction already booked by the collection webhook."""
+    refs = [external_ref, f"{provider}:{external_ref}", f"stmt-{provider}-{external_ref}"]
+    return db.scalar(
+        select(LedgerEntry).where(
+            LedgerEntry.trader_id == trader.id,
+            LedgerEntry.external_ref.in_([ref[:80] for ref in refs]),
+        )
+    )
+
+
 def _find_match(db: Session, trader: User, row: dict, category: str, used: set) -> LedgerEntry | None:
     candidates = db.scalars(
         select(LedgerEntry).where(
@@ -256,7 +267,7 @@ def import_statement_text(db: Session, trader: User, text: str, filename: str) -
             item = llm[index]["item"] or item
             confidence = Decimal("0.9300")
             parser_name = "llm"
-        match = _find_match(db, trader, row, category, used)
+        match = _find_external(db, trader, provider, row["external_ref"]) or _find_match(db, trader, row, category, used)
         ledger_id = None
         matched_id = None
         status = "imported"

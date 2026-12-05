@@ -27,6 +27,13 @@ SIMULATED_MONEY = (
     "Simulated Zamtel mobile money. No wallet was debited and this is not a ZRA receipt."
 )
 
+
+def simulated_collection(network_label: str) -> str:
+    return (
+        f"Simulated {network_label} collection. No wallet was debited. "
+        f"This is not a live {network_label} payment."
+    )
+
 SIMULATED_FILING = (
     "Simulated filing acknowledgement. Nothing was sent to the Zambia Revenue Authority."
 )

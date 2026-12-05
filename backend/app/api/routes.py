@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import uuid
 from decimal import Decimal
 
@@ -103,6 +104,20 @@ class RespondIn(BaseModel):
     decision: str
 
 
+class WalletIn(BaseModel):
+    provider: str
+    wallet_number: str
+    label: str | None = None
+
+
+class SimulatePayIn(BaseModel):
+    amount: Decimal
+    provider: str = "zamtel"
+    payer_msisdn: str = "0971555001"
+    narrative: str = "tomatoes"
+    wallet_number: str | None = None
+
+
 def _token(user: User) -> dict:
     return {
         "access_token": create_access_token(str(user.id), user.role),
@@ -141,6 +156,7 @@ def health(db: Session = Depends(get_db)):
             "speech_to_text": stt,
             "sms": settings.sms_provider,
             "mobile_money": settings.momo_provider,
+            "collections": "simulated" if settings.collections_are_simulated else "http",
             "zra_filing": settings.zra_provider,
             "zra_vsdc": settings.vsdc_provider,
             "ussd": "simulated_gateway",
@@ -420,6 +436,73 @@ def ledger_text(body: TextIn, user: User = Depends(require_roles("trader")), db:
     ingested = ingest_text(db, user, body.text.strip(), source=channel, notify=True)
     db.commit()
     return ingested
+
+
+@router.get("/wallets")
+def wallets(user: User = Depends(require_roles("trader")), db: Session = Depends(get_db)):
+    from app.services.collections import list_wallets, wallet_payload
+
+    return {"wallets": [wallet_payload(row) for row in list_wallets(db, user)]}
+
+
+@router.post("/wallets")
+def wallets_link(body: WalletIn, user: User = Depends(require_roles("trader")), db: Session = Depends(get_db)):
+    from app.services.collections import link_wallet, wallet_payload
+
+    row = link_wallet(db, user, body.provider, body.wallet_number, body.label)
+    db.commit()
+    return wallet_payload(row)
+
+
+@router.delete("/wallets/{wallet_id}")
+def wallets_unlink(wallet_id: uuid.UUID, user: User = Depends(require_roles("trader")), db: Session = Depends(get_db)):
+    from app.services.collections import unlink_wallet
+
+    unlink_wallet(db, user, wallet_id)
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/collections/webhook")
+async def collections_webhook(request: Request, db: Session = Depends(get_db)):
+    from app.providers import merchant_collections
+    from app.services.collections import ingest_collection
+
+    raw = await request.body()
+    if not merchant_collections.authentic(raw, request.headers):
+        raise HTTPException(status_code=401, detail="Collection webhook signature was rejected.")
+    try:
+        payload = json.loads(raw.decode() or "{}")
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="Webhook body must be JSON.") from exc
+    try:
+        notice = merchant_collections.parse(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    result = ingest_collection(db, notice)
+    db.commit()
+    return result
+
+
+@router.post("/collections/simulate")
+def collections_simulate(body: SimulatePayIn, user: User = Depends(require_roles("trader", "admin")), db: Session = Depends(get_db)):
+    from app.services.collections import simulate_collection
+    from app.services.demo import get_mwila
+
+    if not settings.demo_mode:
+        raise HTTPException(status_code=404, detail="The payment simulator is off.")
+    trader = user if user.role == "trader" else get_mwila(db)
+    result = simulate_collection(
+        db,
+        trader,
+        amount=body.amount,
+        provider=body.provider,
+        payer_msisdn=body.payer_msisdn,
+        narrative=body.narrative,
+        wallet_number=body.wallet_number,
+    )
+    db.commit()
+    return result
 
 
 @router.get("/overview")
