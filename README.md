@@ -146,8 +146,15 @@ Off-the-shelf speech models are weak in Bemba and Nyanja. **Local-language voice
 
 ## Deploy
 
-- **API on Render.** `render.yaml` defines a Python web service and Postgres. It listens on `0.0.0.0:$PORT`. Set `CORS_ORIGINS` to the Vercel URL and put a real `OPENAI_API_KEY` only if you want it. Free Postgres expires; the free web instance sleeps. Use a larger plan if the scientific stack is tight on memory.
-- **Web on Vercel.** Root directory `frontend`. Set `NEXT_PUBLIC_API_URL` to the Render URL and `NEXT_PUBLIC_GATEWAY_TOKEN` to the same value as `USSD_GATEWAY_TOKEN`. The browser calls the API directly.
+This blueprint fits a **Render Hobby (free) account**: one free web service and one free Postgres, both in Frankfurt. There is no pre-deploy command. On every boot, `backend/start.sh` runs `alembic upgrade head`, then `python -m app.seed`, then uvicorn on `0.0.0.0:$PORT`. The seed upserts the demo people and **does not rebuild a trader’s book if they already have ledger rows**, so a cold start does not duplicate or wipe data. `GET /health` does not touch the database, so Render’s health check stays cheap.
+
+Render’s **free Postgres expires after a limited period** (30 days on the current free plan). Check the expiry date in the Render dashboard before a judging session and create a fresh database if it has lapsed. The free web service **sleeps after about 15 minutes** without traffic. The first request shows “Waking up the server…” and retries. **Use offline demo** on that card opens the stage demo in the browser with no API.
+
+1. **Render.** In the dashboard, New → Blueprint, and point it at this repo (`render.yaml`). Apply it on the Hobby workspace. The blueprint creates `kwachabook-db` (`plan: free`) and `kwachabook-api` (`plan: free`) and wires `DATABASE_URL` from the database. After the first deploy, copy the service URL (for example `https://kwachabook-api.onrender.com`).
+2. **Vercel.** Import the same repo. Set the root directory to `frontend`. Set `NEXT_PUBLIC_API_URL` to the Render URL with no trailing slash. Set `NEXT_PUBLIC_GATEWAY_TOKEN` to the **same value** as the API’s `USSD_GATEWAY_TOKEN` (the blueprint generates that secret; copy it from the Render service environment). Deploy.
+3. **CORS.** On the Render service, set `CORS_ORIGINS` to the Vercel URL (for example `https://kwachabook.vercel.app`). Redeploy or let the next restart pick it up. `https://*.vercel.app` is already allowed by the API, so a preview URL works before you set the exact origin.
+
+`DATABASE_URL` may be a Render `postgres://` string or an external `postgresql://…?sslmode=require` URL (including `channel_binding=require`). The app rewrites the scheme for SQLAlchemy and psycopg and leaves the SSL parameters in place. A real `OPENAI_API_KEY` is optional.
 
 ## Limits
 
@@ -157,3 +164,4 @@ Off-the-shelf speech models are weak in Bemba and Nyanja. **Local-language voice
 - Bemba/Nyanja coverage is a word list, not a full grammar, and voice in those languages is not solved here.
 - The USSD and SMS simulators trust a demo gateway token. Replace that before any untrusted network.
 - Render’s disk is unnecessary; the ledger lives in Postgres. Do not store uploads on the instance disk.
+- A free Render web service sleeps, and the free database expires. See Deploy.

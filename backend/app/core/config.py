@@ -33,11 +33,18 @@ class Settings(BaseSettings):
 
     @property
     def database_url_normalized(self) -> str:
+        """Accept Render and Neon URLs and keep SSL query parameters.
+
+        ``postgres://`` and ``postgresql://`` become ``postgresql+psycopg://``.
+        ``sslmode=require`` and ``channel_binding=require`` stay on the URL so
+        hosted Postgres still negotiates TLS.
+        """
         url = self.database_url.strip()
         if url.startswith("postgres://"):
-            return "postgresql+psycopg://" + url[len("postgres://") :]
-        if url.startswith("postgresql://") and "+psycopg" not in url.split("://", 1)[0]:
-            return "postgresql+psycopg://" + url[len("postgresql://") :]
+            url = "postgresql://" + url[len("postgres://") :]
+        scheme, _, rest = url.partition("://")
+        if scheme == "postgresql":
+            url = "postgresql+psycopg://" + rest
         return url
 
     @property
