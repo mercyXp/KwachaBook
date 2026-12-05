@@ -16,8 +16,26 @@ const config: Config = {
         danger: "#DC2626",
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "Segoe UI", "Helvetica Neue", "sans-serif"],
-        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+        sans: [
+          "ui-sans-serif",
+          "system-ui",
+          "-apple-system",
+          "Segoe UI",
+          "Roboto",
+          "Helvetica Neue",
+          "Arial",
+          "Noto Sans",
+          "sans-serif",
+        ],
+        mono: [
+          "ui-monospace",
+          "SFMono-Regular",
+          "Cascadia Mono",
+          "Segoe UI Mono",
+          "Menlo",
+          "Consolas",
+          "monospace",
+        ],
       },
       boxShadow: {
         glow: "0 0 0 1px rgba(248,24,132,0.35)",
