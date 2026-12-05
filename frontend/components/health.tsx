@@ -56,7 +56,7 @@ export function HealthStrip() {
             ? "A free Render instance sleeps after a few minutes without visitors. The first request usually takes under a minute. This page will keep trying."
             : "It may still be asleep, or the API address is wrong. You can run the stage demo in this browser without the server."}
         </p>
-        <Link href="/demo?offline=1" className="mt-4 inline-flex rounded-full bg-magenta px-4 py-2 text-sm font-semibold text-white">
+        <Link href="/demo?offline=1" className="mt-4 inline-flex rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white">
           Use offline demo
         </Link>
       </div>

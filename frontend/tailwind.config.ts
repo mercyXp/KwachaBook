@@ -10,10 +10,12 @@ const config: Config = {
         line: "rgb(var(--kb-line) / <alpha-value>)",
         mist: "rgb(var(--kb-mist) / <alpha-value>)",
         paper: "rgb(var(--kb-paper) / <alpha-value>)",
-        magenta: "rgb(var(--kb-magenta) / <alpha-value>)",
-        success: "#16A34A",
+        accent: "rgb(var(--kb-accent) / <alpha-value>)",
+        "accent-text": "rgb(var(--kb-accent-text) / <alpha-value>)",
+        leaf: "rgb(var(--kb-green) / <alpha-value>)",
+        success: "rgb(var(--kb-green) / <alpha-value>)",
         warning: "#D97706",
-        danger: "#DC2626",
+        danger: "rgb(var(--kb-accent) / <alpha-value>)",
       },
       fontFamily: {
         sans: [
@@ -38,7 +40,7 @@ const config: Config = {
         ],
       },
       boxShadow: {
-        glow: "0 0 0 1px rgba(248,24,132,0.35)",
+        glow: "0 0 0 1px rgba(200,16,46,0.45)",
       },
     },
   },

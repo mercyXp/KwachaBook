@@ -172,6 +172,14 @@ def test_mwila_demo_flow(client, db):
     assert ("sale", "tomato", "450.00") in items
     assert ("expense", "stock", "200.00") in items
     assert "Sales" in steps["daily_sms"]["sms"]
+    assert "auto" in steps["daily_sms"]["sms"]
+    assert "cash" in steps["daily_sms"]["sms"]
+    payment = steps["customer_payment"]
+    assert payment["simulated"] is True
+    assert payment["entry"]["source"] == "momo"
+    assert payment["entry"]["capture"] == "auto"
+    assert "Simulated" in payment["note"]
+    assert payment["payer_reference"] == "0971555001"
     assert steps["fast_forward"]["period"]["status"] == "sms_sent"
     assert "SAMPLE" in steps["fast_forward"]["period"]["rate_label"]
     assert steps["pay"]["simulated"] is True

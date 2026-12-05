@@ -75,7 +75,7 @@ export default function LoginPage() {
                 key={item.persona}
                 type="button"
                 data-testid={`demo-${item.persona}`}
-                className="rounded-2xl border border-line px-4 py-3 text-left hover:border-magenta"
+                className="rounded-2xl border border-line px-4 py-3 text-left hover:border-accent"
                 onClick={async () => {
                   setIdentifier(item.identifier);
                   setPassword(item.password);

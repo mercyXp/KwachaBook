@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo, PrototypeNote } from "@/components/brand";
+import { FlagRule, Logo, PrototypeNote } from "@/components/brand";
 import { HealthStrip } from "@/components/health";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -7,7 +7,7 @@ const steps = [
   {
     n: "01",
     title: "Record",
-    body: "A trader logs a sale or a cost on a basic phone: USSD menu, a free-text SMS, or a voice note. Mixed English, Bemba, and Nyanja text is expected.",
+    body: "When a customer pays by Zamtel Money, MTN MoMo, or Airtel Money, the receipt lands on the ledger by itself. USSD, SMS, and voice stay the path for cash. Mixed English, Bemba, and Nyanja text is expected.",
   },
   {
     n: "02",
@@ -36,14 +36,14 @@ export default function HomePage() {
           <Link href="/login" className="rounded-full px-4 py-2 text-sm text-mist hover:text-paper">
             Sign in
           </Link>
-          <Link href="/demo" className="rounded-full bg-magenta px-4 py-2 text-sm font-semibold text-white">
+          <Link href="/demo" className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white">
             Mwila’s demo
           </Link>
         </div>
       </header>
-      <div className="h-0.5 bg-magenta" />
+      <FlagRule />
       <main className="mx-auto max-w-6xl px-4 py-12">
-        <p data-testid="landing-prototype" className="mb-6 inline-flex rounded-full border border-magenta/40 bg-magenta/10 px-3 py-1 text-xs font-medium text-magenta">
+        <p data-testid="landing-prototype" className="mb-6 inline-flex rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-medium text-accent-text">
           Prototype · not an official ZRA or Zamtel product
         </p>
         <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
@@ -57,7 +57,7 @@ export default function HomePage() {
               into a ledger, a sample tax estimate, and a record a lender can actually read.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/demo" className="rounded-full bg-magenta px-5 py-3 text-sm font-semibold text-white">
+              <Link href="/demo" className="rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white">
                 Launch the Soweto demo
               </Link>
               <Link href="/login" className="rounded-full border border-line px-5 py-3 text-sm font-semibold text-paper">
@@ -73,7 +73,7 @@ export default function HomePage() {
         <section className="mt-16 grid gap-4 md:grid-cols-2">
           {steps.map((step) => (
             <article key={step.n} className="rounded-2xl border border-line bg-panel p-5">
-              <div className="text-xs font-semibold tracking-[0.2em] text-magenta">{step.n}</div>
+              <div className="text-xs font-semibold tracking-[0.2em] text-accent-text">{step.n}</div>
               <h2 className="mt-2 text-xl font-semibold">{step.title}</h2>
               <p className="mt-2 text-sm leading-6 text-mist">{step.body}</p>
             </article>
@@ -83,8 +83,8 @@ export default function HomePage() {
         <section className="mt-10 grid gap-4 md:grid-cols-3">
           {[
             ["Who it is for", "Market traders, kantemba shops, salons, tailors, and young people running a side-business."],
-            ["What the model does", "Flags sudden drops and duplicate lines, then explains a 0–100 score from days recorded, tax payments, margin, turnover, and anomalies."],
-            ["What it does not do", "It does not file a real ZRA return, move real mobile money, or claim today’s official tax rate."],
+            ["What the model does", "Flags sudden drops and duplicate lines, then explains a 0–100 score from days recorded, sample tax payments, and how much of the sales volume a mobile-money provider confirmed."],
+            ["What it does not do", "It does not file a real ZRA return, move real mobile money, or claim today’s official tax rate. Customer receipts in this build are simulated."],
           ].map(([title, body]) => (
             <article key={title} className="rounded-2xl border border-line p-5">
               <h2 className="font-semibold">{title}</h2>

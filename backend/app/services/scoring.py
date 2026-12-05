@@ -25,16 +25,18 @@ FEATURE_NAMES = [
     "anomaly_count",
     "tenure_days",
     "mm_match_rate",
+    "verified_share",
+    "verified_consistency",
 ]
-MODEL_VERSION = "kb-logit-v2"
+MODEL_VERSION = "kb-logit-v3"
 ARTIFACT = Path(__file__).resolve().parent.parent / "ml" / "artifacts" / "score_model.joblib"
 _CACHE: dict | None = None
 
 CANONICAL = {
-    "strong": {"days_recorded_30": 26, "tax_paid_rate": 1, "net_margin": 0.45, "log_turnover_30": float(np.log1p(9000)), "anomaly_count": 0, "tenure_days": 120, "mm_match_rate": 0.8},
-    "recorded": {"days_recorded_30": 26, "tax_paid_rate": 1, "net_margin": 0.8, "log_turnover_30": float(np.log1p(8000)), "anomaly_count": 0, "tenure_days": 120, "mm_match_rate": 0.0},
-    "steady": {"days_recorded_30": 25, "tax_paid_rate": 0, "net_margin": 0.45, "log_turnover_30": float(np.log1p(8000)), "anomaly_count": 0, "tenure_days": 100, "mm_match_rate": 0.1},
-    "building": {"days_recorded_30": 8, "tax_paid_rate": 0, "net_margin": 0.2, "log_turnover_30": float(np.log1p(1200)), "anomaly_count": 1, "tenure_days": 30, "mm_match_rate": 0.0},
+    "strong": {"days_recorded_30": 26, "tax_paid_rate": 1, "net_margin": 0.45, "log_turnover_30": float(np.log1p(9000)), "anomaly_count": 0, "tenure_days": 120, "mm_match_rate": 0.8, "verified_share": 0.72, "verified_consistency": 0.7},
+    "recorded": {"days_recorded_30": 26, "tax_paid_rate": 1, "net_margin": 0.8, "log_turnover_30": float(np.log1p(8000)), "anomaly_count": 0, "tenure_days": 120, "mm_match_rate": 0.0, "verified_share": 0.0, "verified_consistency": 0.0},
+    "steady": {"days_recorded_30": 25, "tax_paid_rate": 0, "net_margin": 0.45, "log_turnover_30": float(np.log1p(8000)), "anomaly_count": 0, "tenure_days": 100, "mm_match_rate": 0.1, "verified_share": 0.05, "verified_consistency": 0.05},
+    "building": {"days_recorded_30": 8, "tax_paid_rate": 0, "net_margin": 0.2, "log_turnover_30": float(np.log1p(1200)), "anomaly_count": 1, "tenure_days": 30, "mm_match_rate": 0.0, "verified_share": 0.0, "verified_consistency": 0.0},
 }
 
 
@@ -68,6 +70,11 @@ def _train() -> dict:
     tenure = rng.integers(1, 300, n).astype(float)
     match = rng.random(n)
     match[rng.random(n) < 0.35] = 0
+    verified_share = rng.random(n)
+    verified_share[rng.random(n) < 0.4] = 0
+    verified_consistency = rng.random(n)
+    verified_consistency[rng.random(n) < 0.4] = 0
+    verified_consistency[verified_share == 0] *= 0.15
     latent = (
         0.08 * (days - 15)
         + 0.9 * tax
@@ -76,9 +83,13 @@ def _train() -> dict:
         - 0.7 * anomalies
         + 0.001 * tenure
         + 0.35 * match
+        + 0.85 * verified_share
+        + 0.45 * verified_consistency
     )
     labels = (latent + rng.normal(0, 1.1, n) > 0.4).astype(int)
-    matrix = np.column_stack([days, tax, margin, log_turnover, anomalies, tenure, match])
+    matrix = np.column_stack(
+        [days, tax, margin, log_turnover, anomalies, tenure, match, verified_share, verified_consistency]
+    )
     pipeline = Pipeline(
         [
             ("scaler", StandardScaler()),
@@ -166,6 +177,30 @@ def _reason(name: str, value: float, contribution: float) -> dict:
             text = f"up because {percent}% of declared sales match mobile-money records"
         else:
             text = f"down because only {percent}% of declared sales match mobile-money records"
+    elif name == "verified_share":
+        percent = int(round(value * 100))
+        if value <= 0:
+            text = (
+                "down because none of the recent sales were confirmed by a mobile-money provider"
+                if not up
+                else "up because the provider check on sales is clear"
+            )
+        elif up:
+            text = f"up because {percent}% of recent sales were confirmed by a mobile-money provider"
+        else:
+            text = f"down because only {percent}% of recent sales were confirmed by a mobile-money provider"
+    elif name == "verified_consistency":
+        percent = int(round(value * 100))
+        if value <= 0:
+            text = (
+                "down because verified mobile-money inflows are not a regular pattern yet"
+                if not up
+                else "up because verified mobile-money inflows are steady"
+            )
+        elif up:
+            text = f"up because verified mobile-money inflows landed on {percent}% of the days you recorded"
+        else:
+            text = f"down because verified inflows covered only {percent}% of the days you recorded"
     elif name == "anomaly_count":
         count = int(round(value))
         text = (
@@ -198,9 +233,10 @@ def explain(features: dict, bundle: dict | None = None) -> ScoreResult:
     reasons = [_reason(FEATURE_NAMES[i], float(vector[0][i]), float(contributions[i])) for i in range(len(FEATURE_NAMES))]
     reasons.sort(key=lambda item: abs(item["contribution"]), reverse=True)
     # Always keep the recording and tax reasons visible; they are real contributions.
-    pinned = [item for item in reasons if item["feature"] in {"days_recorded_30", "tax_paid_rate"}]
-    rest = [item for item in reasons if item["feature"] not in {"days_recorded_30", "tax_paid_rate"}]
-    ordered = pinned + rest[:2]
+    pinned_names = ["days_recorded_30", "tax_paid_rate", "verified_share", "verified_consistency"]
+    pinned = [next(item for item in reasons if item["feature"] == name) for name in pinned_names]
+    rest = [item for item in reasons if item["feature"] not in set(pinned_names)]
+    ordered = pinned + rest[:1]
     clean_features = {key: round(float(features[key]), 4) for key in FEATURE_NAMES}
     return ScoreResult(score=score, band=band_for(score), reasons=ordered, features=clean_features, model_version=MODEL_VERSION)
 
@@ -247,6 +283,7 @@ def compute_features(db: Session, user: User, today=None) -> dict:
     tenure = max(0, (today - created).days)
     from app.services.statements import match_rate_for
 
+    verified_share, verified_consistency = _verified_signals(db, user.id, start, today)
     return {
         "days_recorded_30": float(days),
         "tax_paid_rate": float(tax_rate),
@@ -255,7 +292,29 @@ def compute_features(db: Session, user: User, today=None) -> dict:
         "anomaly_count": float(anomalies),
         "tenure_days": float(tenure),
         "mm_match_rate": float(match_rate_for(db, user, today)),
+        "verified_share": verified_share,
+        "verified_consistency": verified_consistency,
     }
+
+
+def _verified_signals(db: Session, trader_id, start, today) -> tuple[float, float]:
+    rows = db.scalars(
+        select(LedgerEntry).where(
+            LedgerEntry.trader_id == trader_id,
+            LedgerEntry.entry_type == "sale",
+            LedgerEntry.occurred_on >= start,
+            LedgerEntry.occurred_on <= today,
+        )
+    ).all()
+    if not rows:
+        return 0.0, 0.0
+    total = sum((q2(row.amount) for row in rows), Decimal("0"))
+    verified_amount = sum((q2(row.amount) for row in rows if row.verified), Decimal("0"))
+    share = float(verified_amount / total) if total > 0 else 0.0
+    recorded_days = {row.occurred_on for row in rows}
+    verified_days = {row.occurred_on for row in rows if row.verified}
+    consistency = (len(verified_days) / len(recorded_days)) if recorded_days else 0.0
+    return max(0.0, min(1.0, share)), max(0.0, min(1.0, consistency))
 
 
 def recompute(db: Session, user: User, today=None) -> CreditScore:

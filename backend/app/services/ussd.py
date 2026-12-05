@@ -34,6 +34,7 @@ def menu(user: User | None) -> str:
         [
             "KwachaBook",
             "Speak. Track. Grow",
+            "Cash sales. MoMo posts itself.",
             "1 Sale",
             "2 Expense",
             "3 Today",
@@ -108,22 +109,30 @@ def render(db: Session, session: UssdSession, user: User | None) -> str:
     if state == "reg_confirm":
         draft = session.draft or {}
         return f"Save {str(draft.get('name',''))[:18]}\n{str(draft.get('business',''))[:18]}\n{draft.get('area','')}\n1 Confirm\n2 Cancel"
-    if state in {"sale_amount", "exp_amount"}:
-        return "Amount in kwacha:"
-    if state in {"sale_item", "exp_item"}:
+    if state == "sale_amount":
+        return "Amount in kwacha:\nCash sale. MoMo posts itself."
+    if state == "exp_amount":
+        return "Amount in kwacha:\nCash expense."
+    if state == "sale_item":
+        return "Item name:\nCash sale."
+    if state == "exp_item":
         return "Item name:"
     if state in {"sale_confirm", "exp_confirm"}:
-        kind = "sale" if state.startswith("sale") else "expense"
+        kind = "cash sale" if state.startswith("sale") else "expense"
         draft = session.draft or {}
         return f"Save {kind}\n{str(draft.get('item',''))[:24]}\n{format_kwacha(draft.get('amount'))}\n1 Yes\n2 No"
     if state == "today":
         assert user
         sums = totals(db, user.id, clock.today(), clock.today())
         from app.services.forecast import projection_line
+        from app.services.ledger import sales_by_capture
 
+        split = sales_by_capture(db, user.id, clock.today(), clock.today())
         return (
             f"Today {clock.today():%d %b}\n"
             f"Sales {format_kwacha(sums['sales'])}\n"
+            f"Auto {format_kwacha(split['auto'])}\n"
+            f"Cash {format_kwacha(split['cash'])}\n"
             f"Costs {format_kwacha(sums['expenses'])}\n"
             f"Net {format_kwacha(sums['net'])}\n"
             f"{projection_line(db, user)}\n0 Back"
@@ -182,9 +191,10 @@ def _save_entry(db: Session, session: UssdSession, user: User, kind: str) -> dic
         confidence=Decimal("1.0000"),
         parser="ussd",
     )
-    send_sms(db, user.phone, f"KwachaBook recorded {kind} {item} {format_kwacha(amount)}.", user)
+    label = "cash sale" if kind == "sale" else "expense"
+    send_sms(db, user.phone, f"KwachaBook recorded {label} {item} {format_kwacha(amount)}. Mobile-money sales post on their own.", user)
     _home(session)
-    return _con(session, f"Saved {format_kwacha(amount)} {item[:18]}.\n" + menu(user))
+    return _con(session, f"Saved {label} {format_kwacha(amount)} {item[:18]}.\n" + menu(user))
 
 
 def handle(db: Session, session: UssdSession, text: str) -> dict:

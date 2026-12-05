@@ -61,7 +61,7 @@ export default function StatementsPage() {
             {sample.label}
           </Button>
         ))}
-        <label className="inline-flex h-11 cursor-pointer items-center rounded-full bg-magenta px-5 text-sm font-semibold text-white">
+        <label className="inline-flex h-11 cursor-pointer items-center rounded-full bg-accent px-5 text-sm font-semibold text-white">
           Upload CSV
           <input
             type="file"

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from decimal import Decimal
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -13,7 +14,8 @@ from app.providers import lender_desk, transcribe_audio
 from app.services import clock
 from app.services.audit import audit
 from app.services.books import rebuild_books
-from app.services.ledger import ingest_text, totals
+from app.services.collections import ensure_primary_wallet, simulate_collection
+from app.services.ledger import daily_summary_body, ingest_text
 from app.services.messages import send_sms
 from app.services.reporting import admin_overview
 from app.services.scoring import latest_score, recompute, score_payload
@@ -72,21 +74,40 @@ def voice_step(db: Session) -> dict:
     }
 
 
+def customer_payment_step(db: Session) -> dict:
+    """A customer pays Mwila's Zamtel till. She does not type the sale."""
+    mwila = get_mwila(db)
+    ensure_primary_wallet(db, mwila, "zamtel")
+    result = simulate_collection(
+        db,
+        mwila,
+        amount=Decimal("180.00"),
+        provider="zamtel",
+        payer_msisdn="0971555001",
+        narrative="tomatoes",
+        provider_txn_id=f"SIM-{clock.today().isoformat()}-MWILA",
+    )
+    return {
+        "step": "customer_payment",
+        "simulated": result.get("simulated"),
+        "provider": result.get("provider_name"),
+        "network": result.get("provider"),
+        "amount": result.get("amount"),
+        "payer_reference": result.get("payer_reference"),
+        "status": result.get("status"),
+        "note": result.get("note"),
+        "entry": result.get("ledger_entry"),
+        "score": result.get("score"),
+    }
+
+
 def daily_sms_step(db: Session) -> dict:
     mwila = get_mwila(db)
     day = clock.today()
+    from app.services.ledger import totals
+
     sums = totals(db, mwila.id, day, day)
-    count = len(sums)  # placeholder replaced below
-    from app.models import LedgerEntry
-
-    count = db.query(LedgerEntry).filter(LedgerEntry.trader_id == mwila.id, LedgerEntry.occurred_on == day).count()
-    from app.services.forecast import projection_line
-
-    body = (
-        f"KwachaBook {day:%d %b}: Sales {format_kwacha(sums['sales'])}. "
-        f"Costs {format_kwacha(sums['expenses'])}. Net {format_kwacha(sums['net'])}. "
-        f"{count} entries today. {projection_line(db, mwila)}"
-    )
+    body = daily_summary_body(db, mwila, day)
     message = send_sms(db, mwila.phone, body, mwila)
     return {"step": "daily_sms", "sms": message.body, "today": {key: str(value) for key, value in sums.items()}}
 
@@ -154,6 +175,7 @@ def offer_step(db: Session) -> dict:
 def run_all(db: Session, actor: User) -> dict:
     steps = [
         reset_demo(db, actor),
+        customer_payment_step(db),
         voice_step(db),
         daily_sms_step(db),
         fast_forward_step(db, actor),

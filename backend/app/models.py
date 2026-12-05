@@ -66,6 +66,10 @@ class LedgerEntry(Base):
     confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4), nullable=True)
     parser: Mapped[str | None] = mapped_column(String(20), nullable=True)
     external_ref: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+    channel: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    payer_ref: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    payment_simulated: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -257,6 +261,48 @@ class StatementLine(Base):
     confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4), nullable=True)
     parser: Mapped[str] = mapped_column(String(20), default="rules")
     status: Mapped[str] = mapped_column(String(20))
+    ledger_entry_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    matched_entry_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class MerchantWallet(Base):
+    """A trader's mobile-money till. Payments are matched on this number, not on which handset is in use."""
+
+    __tablename__ = "merchant_wallets"
+    __table_args__ = (UniqueConstraint("provider", "wallet_number", name="uq_merchant_wallet"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=_uuid)
+    trader_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[str] = mapped_column(String(20))
+    wallet_number: Mapped[str] = mapped_column(String(20))
+    label: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class InboundPayment(Base):
+    """A provider 'payment received' notice. Idempotent on (provider, provider_txn_id)."""
+
+    __tablename__ = "inbound_payments"
+    __table_args__ = (UniqueConstraint("provider", "provider_txn_id", name="uq_inbound_provider_txn"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=_uuid)
+    trader_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[str] = mapped_column(String(20))
+    provider_name: Mapped[str] = mapped_column(String(64))
+    provider_txn_id: Mapped[str] = mapped_column(String(80))
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    currency: Mapped[str] = mapped_column(String(3), default="ZMW", server_default="ZMW")
+    occurred_on: Mapped[date] = mapped_column(Date, index=True)
+    payer_reference: Mapped[str] = mapped_column(String(80))
+    payer_msisdn: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    merchant_wallet: Mapped[str] = mapped_column(String(20))
+    narrative: Mapped[str] = mapped_column(String(160), default="")
+    channel: Mapped[str] = mapped_column(String(20))
+    simulated: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    status: Mapped[str] = mapped_column(String(20))
+    dedupe_against: Mapped[str | None] = mapped_column(String(20), nullable=True)
     ledger_entry_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     matched_entry_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

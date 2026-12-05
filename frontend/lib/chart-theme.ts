@@ -13,28 +13,44 @@ export type ChartTheme = {
 };
 
 const dark: ChartTheme = {
-  grid: "#2A2A2E",
-  axis: "#A1A1AA",
-  tooltipBg: "#121214",
-  tooltipBorder: "#2A2A2E",
-  tooltipText: "#F4F4F5",
-  sales: "#F81884",
-  expenses: "#6B6B76",
+  grid: "#2E3630",
+  axis: "#BABABA",
+  tooltipBg: "#0E1410",
+  tooltipBorder: "#2E3630",
+  tooltipText: "#FFFFFF",
+  sales: "#4ADE80",
+  expenses: "#FF8C80",
 };
 
 const light: ChartTheme = {
-  grid: "#E4E4E7",
-  axis: "#3F3F46",
+  grid: "#D6E0D8",
+  axis: "#373737",
   tooltipBg: "#FFFFFF",
-  tooltipBorder: "#E4E4E7",
-  tooltipText: "#121214",
-  sales: "#D91372",
-  expenses: "#A1A1AA",
+  tooltipBorder: "#D6E0D8",
+  tooltipText: "#000000",
+  sales: "#0F6B12",
+  expenses: "#C8102E",
 };
+
+function paint(style: CSSStyleDeclaration, name: string, fallback: string) {
+  const raw = style.getPropertyValue(name).trim();
+  if (!raw) return fallback;
+  return `rgb(${raw})`;
+}
 
 function readTheme(): ChartTheme {
   if (typeof document === "undefined") return dark;
-  return document.documentElement.dataset.theme === "light" ? light : dark;
+  const fallback = document.documentElement.dataset.theme === "light" ? light : dark;
+  const style = getComputedStyle(document.documentElement);
+  return {
+    grid: paint(style, "--kb-line", fallback.grid),
+    axis: paint(style, "--kb-mist", fallback.axis),
+    tooltipBg: paint(style, "--kb-panel", fallback.tooltipBg),
+    tooltipBorder: paint(style, "--kb-line", fallback.tooltipBorder),
+    tooltipText: paint(style, "--kb-paper", fallback.tooltipText),
+    sales: paint(style, "--kb-green", fallback.sales),
+    expenses: paint(style, "--kb-accent-text", fallback.expenses),
+  };
 }
 
 export function useChartTheme() {

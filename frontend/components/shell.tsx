@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { LayoutDashboard, MessageSquare, Mic, Phone, Shield, Sparkles } from "lucide-react";
-import { BrandLink, PrototypeNote } from "@/components/brand";
+import { Banknote, LayoutDashboard, MessageSquare, Mic, Phone, Shield, Sparkles } from "lucide-react";
+import { BrandLink, FlagRule, PrototypeNote } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useAuth, type Account } from "@/lib/auth";
@@ -15,6 +15,7 @@ const traderLinks = [
   { href: "/ussd", label: "USSD", icon: Phone },
   { href: "/sms", label: "SMS", icon: MessageSquare },
   { href: "/voice", label: "Voice", icon: Mic },
+  { href: "/pay", label: "Pay", icon: Banknote },
   { href: "/demo", label: "Demo", icon: Sparkles },
 ];
 
@@ -68,7 +69,7 @@ export function Shell({
                 href={link.href}
                 className={cn(
                   "rounded-full px-3 py-2 text-sm text-mist hover:text-paper",
-                  path === link.href && "bg-magenta text-white hover:text-white",
+                  path === link.href && "bg-accent text-white hover:text-white",
                 )}
               >
                 {link.label}
@@ -86,16 +87,16 @@ export function Shell({
             </Button>
           </div>
         </div>
-        <div className="h-0.5 bg-magenta" />
+        <FlagRule />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 pb-28">{children}</main>
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-ink md:hidden">
-        <div className="grid grid-cols-5">
-          {links.slice(0, 5).map((link) => {
+        <div className="grid grid-cols-6">
+          {links.slice(0, 6).map((link) => {
             const Icon = link.icon;
             const active = path === link.href;
             return (
-              <Link key={link.href} href={link.href} className={cn("flex flex-col items-center gap-1 py-2 text-[11px]", active ? "text-magenta" : "text-mist")}>
+              <Link key={link.href} href={link.href} className={cn("flex flex-col items-center gap-1 py-2 text-[11px]", active ? "text-accent-text" : "text-mist")}>
                 <Icon size={18} />
                 {link.label}
               </Link>

@@ -1,10 +1,10 @@
 import { cn } from "@/lib/utils";
 
 const tones: Record<string, string> = {
-  default: "bg-magenta/15 text-magenta",
-  success: "bg-emerald-500/15 text-[rgb(var(--kb-success-ink))]",
+  default: "bg-accent/15 text-accent-text",
+  success: "bg-leaf/15 text-leaf",
   warning: "bg-amber-500/15 text-[rgb(var(--kb-warning-ink))]",
-  danger: "bg-red-500/15 text-[rgb(var(--kb-danger-ink))]",
+  danger: "bg-accent/15 text-accent-text",
   neutral: "bg-paper/10 text-mist",
 };
 

@@ -99,6 +99,11 @@ def trader_overview(db: Session, user: User) -> dict:
     payments = db.scalars(select(Payment).where(Payment.trader_id == user.id).order_by(Payment.created_at.desc()).limit(12)).all()
     month_start = date(today.year, today.month, 1)
     month_totals = totals(db, user.id, month_start, today)
+    from app.services.collections import list_wallets, wallet_payload
+    from app.services.ledger import sales_by_capture
+
+    today_split = sales_by_capture(db, user.id, today, today)
+    month_split = sales_by_capture(db, user.id, month_start, today)
     return {
         "trader": user_public(user),
         "today": {key: money_str(value) for key, value in day.items()},
@@ -127,6 +132,11 @@ def trader_overview(db: Session, user: User) -> dict:
             }
             for row in payments
         ],
+        "capture": {
+            "today": {key: money_str(value) for key, value in today_split.items()},
+            "month": {key: money_str(value) for key, value in month_split.items()},
+        },
+        "wallets": [wallet_payload(row) for row in list_wallets(db, user)],
         "is_demo_trader": user.phone == MWILA_PHONE,
         "forecast": __import__("app.services.forecast", fromlist=["forecast_for"]).forecast_for(db, user, 30),
         "mobile_money": __import__("app.services.statements", fromlist=["public_comparison"]).public_comparison(db, user),

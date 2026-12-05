@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     sms_webhook_url: str = ""
     momo_webhook_url: str = ""
     zra_webhook_url: str = ""
+    # Inbound merchant collections. "simulated" never calls a rail and labels every
+    # receipt simulated. "http" accepts a signed Zamtel, MTN, or Airtel webhook
+    # and records it as a real adapter receipt. It still does not call those APIs.
+    collections_provider: str = "simulated"
+    collections_webhook_secret: str = ""
     openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
     openai_chat_model: str = "gpt-4o-mini"
@@ -63,6 +68,15 @@ class Settings(BaseSettings):
     @property
     def stt_uses_openai(self) -> bool:
         return bool(self.openai_key) and self.stt_provider.lower() in {"auto", "openai"}
+
+    @property
+    def collections_secret(self) -> str:
+        secret = (self.collections_webhook_secret or "").strip()
+        return secret or self.ussd_gateway_token
+
+    @property
+    def collections_are_simulated(self) -> bool:
+        return self.collections_provider.strip().lower() != "http"
 
 
 @lru_cache

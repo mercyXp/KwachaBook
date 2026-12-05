@@ -1,17 +1,21 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
+import re
 import uuid
 from dataclasses import dataclass
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
 import httpx
 
 from app.core.config import settings
-from app.copy import SIMULATED_FILING, SIMULATED_LENDER, SIMULATED_MONEY
+from app.copy import SIMULATED_FILING, SIMULATED_LENDER, SIMULATED_MONEY, simulated_collection
 from app.money import q2
+from app.services.clock import LUSAKA
 
 log = logging.getLogger("kwachabook.providers")
 
@@ -257,8 +261,324 @@ class VsdcClient:
         }
 
 
+NETWORKS = ("zamtel", "mtn", "airtel")
+NETWORK_LABELS = {"zamtel": "Zamtel Money", "mtn": "MTN MoMo", "airtel": "Airtel Money"}
+_SUCCESS_STATUSES = {"success", "successful", "completed", "complete", "ts", "ok", "paid", "0"}
+
+
+@dataclass
+class CollectionNotice:
+    """Normalized inbound 'payment received' notice."""
+
+    provider: str
+    provider_txn_id: str
+    amount: Decimal
+    currency: str
+    occurred_on: date
+    payer_reference: str
+    payer_msisdn: str | None
+    merchant_wallet: str
+    narrative: str
+    simulated: bool
+    provider_name: str
+    successful: bool
+    note: str
+
+
+def _dig(payload: dict, *path: str):
+    current: object = payload
+    for key in path:
+        if not isinstance(current, dict):
+            return None
+        current = current.get(key)
+    return current
+
+
+def _detect_network(payload: dict) -> str:
+    explicit = str(payload.get("provider") or payload.get("network") or "").lower()
+    for name in NETWORKS:
+        if name in explicit:
+            return name
+    if "momo" in explicit:
+        return "mtn"
+    if payload.get("financialTransactionId") or isinstance(payload.get("payee"), dict):
+        return "mtn"
+    transaction = payload.get("transaction")
+    if isinstance(transaction, dict) and isinstance(payload.get("merchant"), dict):
+        return "airtel"
+    if payload.get("transactionId") or payload.get("merchantMsisdn"):
+        return "zamtel"
+    raise ValueError("Say which network this collection is from: zamtel, mtn, or airtel.")
+
+
+def _as_text(value: object) -> str:
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def _phone_or_none(value: object) -> str | None:
+    text = _as_text(value)
+    if not text:
+        return None
+    from app.services.phones import normalize_phone
+    from fastapi import HTTPException
+
+    try:
+        return normalize_phone(text)
+    except HTTPException as exc:
+        detail = exc.detail if isinstance(exc.detail, str) else "Enter a Zambian phone number."
+        raise ValueError(detail) from exc
+
+
+def _require_phone(value: object, field: str) -> str:
+    number = _phone_or_none(value)
+    if number is None:
+        raise ValueError(f"{field} is missing.")
+    return number
+
+
+def _amount(value: object) -> Decimal:
+    if value is None or value == "":
+        raise ValueError("The collection amount is missing.")
+    try:
+        amount = q2(value)  # type: ignore[arg-type]
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError("The collection amount is not a number.") from exc
+    if amount <= 0:
+        raise ValueError("The collection amount must be greater than zero.")
+    if amount > Decimal("1000000"):
+        raise ValueError("The collection amount is above the prototype limit.")
+    return amount
+
+
+def _occurred(value: object) -> date:
+    from app.services.clock import today as clock_today
+
+    text = _as_text(value)
+    if not text:
+        return clock_today()
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", text):
+        return date.fromisoformat(text)
+    parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=LUSAKA)
+    return parsed.astimezone(LUSAKA).date()
+
+
+def _successful(status: object) -> bool:
+    text = _as_text(status).lower()
+    if not text:
+        return True
+    return text in _SUCCESS_STATUSES
+
+
+def _txn(*candidates: object) -> str:
+    for candidate in candidates:
+        text = re.sub(r"\s+", "", _as_text(candidate))
+        if text:
+            return text[:64]
+    raise ValueError("The provider transaction id is missing.")
+
+
+class MerchantCollections:
+    """Inbound merchant collections.
+
+    Default mode is simulated: the webhook is accepted, nothing is called on
+    Zamtel, MTN, or Airtel, and every receipt is labelled simulated.
+
+    ``COLLECTIONS_PROVIDER=http`` is the real-adapter shape. The operator points
+    the provider's payment-received callback at ``POST /api/collections/webhook``.
+    KwachaBook checks a shared secret (``X-Gateway-Token`` or ``X-Collections-Token``)
+    or ``X-Kwachabook-Signature: sha256=<hex HMAC-SHA256 of the raw body>`` using
+    ``COLLECTIONS_WEBHOOK_SECRET`` (falling back to ``USSD_GATEWAY_TOKEN``).
+    A verified http webhook is stored with ``simulated=false``. This class never
+    places an outbound call, so a simulated deployment cannot hit a live rail.
+
+    Canonical body (the simulator and any network can send this):
+
+        {
+          "provider": "zamtel" | "mtn" | "airtel",
+          "provider_txn_id": "ZM123",
+          "amount": "180.00",
+          "currency": "ZMW",
+          "merchant_wallet": "0977001001",
+          "payer_msisdn": "0971555001",
+          "payer_reference": "0971555001",
+          "narrative": "tomatoes",
+          "occurred_on": "2026-12-05",
+          "status": "SUCCESS"
+        }
+
+    Zamtel Money merchant callback shape:
+
+        {
+          "provider": "zamtel",
+          "transactionId": "ZM123",
+          "amount": "180.00",
+          "currency": "ZMW",
+          "merchantMsisdn": "0977001001",
+          "payerMsisdn": "0971555001",
+          "payerName": "Customer",
+          "narrative": "tomatoes",
+          "timestamp": "2026-12-05T10:00:00+02:00",
+          "status": "SUCCESS"
+        }
+
+    MTN MoMo request-to-pay callback shape:
+
+        {
+          "provider": "mtn",
+          "financialTransactionId": "MTN123",
+          "amount": "180.00",
+          "currency": "ZMW",
+          "status": "SUCCESSFUL",
+          "payee": {"partyId": "0967001002"},
+          "payer": {"partyId": "0961112223"},
+          "payerMessage": "braids"
+        }
+
+    Airtel Money collection callback shape:
+
+        {
+          "provider": "airtel",
+          "transaction": {"id": "AM123", "status": "TS", "amount": "180.00", "currency": "ZMW"},
+          "merchant": {"msisdn": "0957001003"},
+          "customer": {"msisdn": "0951112223"},
+          "reference": "mealie"
+        }
+    """
+
+    def authentic(self, body: bytes, headers) -> bool:
+        secret = settings.collections_secret
+        if not secret:
+            return False
+        token = headers.get("x-gateway-token") or headers.get("x-collections-token") or ""
+        if token and hmac.compare_digest(token, secret):
+            return True
+        presented = (headers.get("x-kwachabook-signature") or "").strip()
+        if presented.lower().startswith("sha256="):
+            presented = presented.split("=", 1)[1].strip()
+        if not presented:
+            return False
+        digest = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(digest, presented.lower())
+
+    def parse(self, payload: dict, *, force_simulated: bool | None = None) -> CollectionNotice:
+        if not isinstance(payload, dict):
+            raise ValueError("Webhook body must be a JSON object.")
+        provider = _detect_network(payload)
+        native_mtn = payload.get("financialTransactionId") or (
+            isinstance(payload.get("payee"), dict) and not payload.get("provider_txn_id")
+        )
+        native_airtel = (
+            isinstance(payload.get("transaction"), dict)
+            and isinstance(payload.get("merchant"), dict)
+            and not payload.get("provider_txn_id")
+        )
+        native_zamtel = payload.get("transactionId") and not payload.get("provider_txn_id")
+        if native_mtn:
+            fields = self._mtn(payload)
+        elif native_airtel:
+            fields = self._airtel(payload)
+        elif native_zamtel:
+            fields = self._zamtel(payload)
+        else:
+            fields = self._canonical(payload)
+        simulated = True if force_simulated or settings.collections_are_simulated else False
+        provider_name = f"{provider}_collections_{'simulated' if simulated else 'http'}"
+        label = NETWORK_LABELS[provider]
+        if simulated:
+            note = simulated_collection(label)
+        else:
+            note = (
+                f"{label} collection accepted by the HTTP adapter after the webhook signature checked. "
+                "Confirm the merchant agreement before treating the value as settled."
+            )
+        return CollectionNotice(
+            provider=provider,
+            provider_txn_id=fields["provider_txn_id"],
+            amount=fields["amount"],
+            currency=fields["currency"],
+            occurred_on=fields["occurred_on"],
+            payer_reference=fields["payer_reference"][:80],
+            payer_msisdn=fields["payer_msisdn"],
+            merchant_wallet=fields["merchant_wallet"],
+            narrative=fields["narrative"][:160] or "customer payment",
+            simulated=simulated,
+            provider_name=provider_name,
+            successful=fields["successful"],
+            note=note,
+        )
+
+    def _currency(self, value: object) -> str:
+        currency = (_as_text(value) or "ZMW").upper()
+        if currency != "ZMW":
+            raise ValueError("Only ZMW collections are booked in this prototype.")
+        return currency
+
+    def _canonical(self, payload: dict) -> dict:
+        payer = _phone_or_none(payload.get("payer_msisdn") or payload.get("payerMsisdn"))
+        reference = _as_text(payload.get("payer_reference") or payload.get("payerName") or payer or "customer")
+        return {
+            "provider_txn_id": _txn(payload.get("provider_txn_id"), payload.get("transaction_id"), payload.get("transactionId")),
+            "amount": _amount(payload.get("amount")),
+            "currency": self._currency(payload.get("currency")),
+            "merchant_wallet": _require_phone(payload.get("merchant_wallet") or payload.get("merchant_msisdn"), "Merchant wallet"),
+            "payer_msisdn": payer,
+            "payer_reference": reference or "customer",
+            "narrative": _as_text(payload.get("narrative") or payload.get("item") or "customer payment"),
+            "occurred_on": _occurred(payload.get("occurred_on") or payload.get("timestamp")),
+            "successful": _successful(payload.get("status")),
+        }
+
+    def _zamtel(self, payload: dict) -> dict:
+        payer = _phone_or_none(payload.get("payerMsisdn") or payload.get("payer_msisdn"))
+        return {
+            "provider_txn_id": _txn(payload.get("transactionId"), payload.get("provider_txn_id")),
+            "amount": _amount(payload.get("amount")),
+            "currency": self._currency(payload.get("currency")),
+            "merchant_wallet": _require_phone(payload.get("merchantMsisdn") or payload.get("merchant_wallet"), "Merchant wallet"),
+            "payer_msisdn": payer,
+            "payer_reference": _as_text(payload.get("payerName") or payer or "customer"),
+            "narrative": _as_text(payload.get("narrative") or payload.get("description") or "customer payment"),
+            "occurred_on": _occurred(payload.get("timestamp") or payload.get("occurred_on")),
+            "successful": _successful(payload.get("status")),
+        }
+
+    def _mtn(self, payload: dict) -> dict:
+        payer = _phone_or_none(_dig(payload, "payer", "partyId") or payload.get("payer_msisdn"))
+        return {
+            "provider_txn_id": _txn(payload.get("financialTransactionId"), payload.get("externalId")),
+            "amount": _amount(payload.get("amount")),
+            "currency": self._currency(payload.get("currency")),
+            "merchant_wallet": _require_phone(_dig(payload, "payee", "partyId") or payload.get("merchant_wallet"), "Merchant wallet"),
+            "payer_msisdn": payer,
+            "payer_reference": _as_text(payer or payload.get("payerMessage") or "customer"),
+            "narrative": _as_text(payload.get("payerMessage") or payload.get("payeeNote") or "customer payment"),
+            "occurred_on": _occurred(payload.get("occurred_on")),
+            "successful": _successful(payload.get("status")),
+        }
+
+    def _airtel(self, payload: dict) -> dict:
+        transaction = payload.get("transaction") if isinstance(payload.get("transaction"), dict) else {}
+        payer = _phone_or_none(_dig(payload, "customer", "msisdn") or payload.get("payer_msisdn"))
+        return {
+            "provider_txn_id": _txn(transaction.get("id"), payload.get("provider_txn_id")),
+            "amount": _amount(transaction.get("amount") if transaction.get("amount") not in (None, "") else payload.get("amount")),
+            "currency": self._currency(transaction.get("currency") or payload.get("currency")),
+            "merchant_wallet": _require_phone(_dig(payload, "merchant", "msisdn") or payload.get("merchant_wallet"), "Merchant wallet"),
+            "payer_msisdn": payer,
+            "payer_reference": _as_text(payer or payload.get("reference") or "customer"),
+            "narrative": _as_text(payload.get("reference") or payload.get("narrative") or "customer payment"),
+            "occurred_on": _occurred(payload.get("occurred_on") or transaction.get("date")),
+            "successful": _successful(transaction.get("status") if transaction.get("status") is not None else payload.get("status")),
+        }
+
+
 sms_gateway = SmsGateway()
 mobile_money = MobileMoney()
 zra_filing = ZraFiling()
 vsdc_client = VsdcClient()
 lender_desk = LenderDesk()
+merchant_collections = MerchantCollections()
