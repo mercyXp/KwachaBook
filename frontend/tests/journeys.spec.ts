@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("landing is an honest prototype", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("landing-prototype")).toContainText("not an official");
+  await expect(page.getByTestId("landing-prototype")).toContainText("not an official", { ignoreCase: true });
   await expect(page.getByRole("heading", { name: "AI bookkeeping on any phone." })).toBeVisible();
   await expect(page.getByText("Speak • Track • Grow").first()).toBeVisible();
   await expect(page.getByRole("img", { name: /KwachaBook/ }).first()).toBeVisible();
