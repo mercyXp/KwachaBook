@@ -11,7 +11,15 @@ export const metadata: Metadata = {
   description: "AI bookkeeping on any phone. A prototype that turns daily sales into tax estimates and a path to credit for Zambia's informal traders.",
   applicationName: "KwachaBook",
   manifest: "/manifest.json",
-  icons: { icon: LOGO_SRC.mark, apple: LOGO_SRC.mark },
+  icons: {
+    icon: [
+      { url: LOGO_SRC.iconLight32, sizes: "32x32", type: "image/png", media: "(prefers-color-scheme: light)" },
+      { url: LOGO_SRC.iconDark32, sizes: "32x32", type: "image/png", media: "(prefers-color-scheme: dark)" },
+      { url: LOGO_SRC.iconLight, sizes: "512x512", type: "image/png", media: "(prefers-color-scheme: light)" },
+      { url: LOGO_SRC.iconDark, sizes: "512x512", type: "image/png", media: "(prefers-color-scheme: dark)" },
+    ],
+    apple: [{ url: LOGO_SRC.apple, sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {

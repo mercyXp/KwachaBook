@@ -30,7 +30,7 @@ backend/                 FastAPI, SQLAlchemy 2, Alembic, PostgreSQL
   app/samples/           Mwila's voice note and the transcript the fallback returns
   alembic/               Migrations, including merchant wallets and inbound collections
   tests/                 Parser, money, tax, score, USSD, RBAC, full demo
-frontend/                Next.js App Router, TypeScript, Tailwind, shadcn-style UI, Recharts. Colours are CSS tokens in `app/globals.css` (black, white, flag red, green). Swap the lockup in `lib/logo.ts` without recoloring the files.
+frontend/                Next.js App Router, TypeScript, Tailwind, shadcn-style UI, Recharts. Colours are CSS tokens in `app/globals.css` (black, white, flag red, green). The K mark is `logo-dark.png` (white strokes, for black) and `logo-light.png` (near-black strokes, for white). Paths live in `lib/logo.ts`.
   app/                   Landing, login, trader PWA, USSD phone, SMS, voice, demo, lender, ZRA desk
   public/logo.png        Brand lockup
 render.yaml              Render web service + Postgres
